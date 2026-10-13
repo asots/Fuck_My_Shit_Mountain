@@ -43,9 +43,15 @@ Focus on whether tests provide **real confidence** or just green checkmarks. Thi
 - Tests that pass with a broken implementation because the mock is too permissive.
 - Property-based tests with trivial generators that never produce edge cases.
 
+### Redundant Cases and Assertions
+- Compare the behavior, failure condition, inputs, assertions, fixtures, and boundary exercised by similar cases. Flag duplication only when it adds no distinct regression protection and creates demonstrated maintenance or execution cost.
+- Look for copied tests with cosmetic changes, equivalent parameterized inputs, snapshots of the same irrelevant output, or additional tests that duplicate an existing assertion while merely following implementation details.
+- Explain which plausible regression each case would catch. Different permissions, edge conditions, data shapes, environments, or integration boundaries can justify testing the same feature more than once.
+- Recommend merging or removing only the overlap while preserving meaningful coverage; do not assume a smaller test count is better. Without execution records, limit conclusions to case redundancy rather than claiming repeated AI runs.
+
 ## Rules
 
-1. A test that never fails is not a good test — it is a test that never catches bugs.
+1. Judge whether assertions would catch a plausible regression. A useful test need not have failed historically; repeated green runs do not by themselves prove its quality.
 2. If production code has test-only branches, that is a design smell. Tests should exercise production paths, not create special ones.
 3. Over-mocked tests test the mock, not the code. Reduce mock scope or write integration tests.
 4. Snapshot tests are not free — each one is a maintenance liability.
@@ -57,7 +63,7 @@ Use the common fields in `templates/issue-card.md` and the format rules in `refe
 
 Include these additional details when they help substantiate a finding:
 
-- Subtype: OverMocked / ImplDetail / ProdCodeForTest / HappyPathOnly / Brittle / FalseConfidence
-- Why it produces false confidence:
+- Subtype: OverMocked / ImplDetail / ProdCodeForTest / HappyPathOnly / Brittle / FalseConfidence / RedundantCoverage
+- Why it produces false confidence or wastes verification effort:
 - Recommended action: Rewrite / Delete / Keep but augment / Move to integration
-- Suggested replacement test:
+- Existing coverage to retain / replacement test if needed:

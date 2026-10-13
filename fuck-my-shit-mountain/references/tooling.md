@@ -9,6 +9,7 @@ Use this reference when an audit can benefit from existing local scanners, linte
 - Do not install dependencies or mutate lockfiles unless the user explicitly approves.
 - If a tool is missing, record that it was unavailable and continue with source inspection.
 - Treat tool output as evidence to verify, not as final judgment.
+- Apply `SKILL.md`'s Verification Discipline before running checks. The commands below are alternatives to select from, not a checklist to execute in full; reuse applicable results and inspect aliases or wrapper tasks for overlap.
 - Redact secrets from terminal excerpts and reports.
 - Include commands run in the report coverage evidence when they materially affect conclusions.
 

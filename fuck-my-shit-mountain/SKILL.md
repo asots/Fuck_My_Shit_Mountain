@@ -39,6 +39,14 @@ Use the user's existing choices and authorization. Do not ask again for supplied
 
 Auditing authorizes inspection and the requested report artifacts. Change application source, tests, configuration, or dependencies only when implementation is requested. Inspect configured commands before executing them; record expensive, destructive, externally mutating, or unavailable checks as limits when they cannot be run within the authorized scope.
 
+## Verification Discipline
+
+- Choose checks for the behavior or risk being investigated. Reuse results across audit dimensions when the same check already covers them; inspect script aliases before running different commands that execute the same suite.
+- Keep a short record in working notes of the command/arguments, relevant source and test state (including uncommitted changes), environment/dependencies, result, and unresolved questions. A commit hash alone is insufficient. Do not create a repository file just to track these runs.
+- After a check passes, rerun only when relevant inputs or environment change, a failure or new evidence leaves a concrete question, repeated sampling is needed for flakiness, stress, or benchmark analysis, or the user/project requires an independent final gate. Explain what new evidence the rerun should provide; an unrelated documentation change or a desire for more green output is not a reason.
+- For failures, investigate before repeating an unchanged command. For flakiness or stress analysis, define the hypothesis and a bounded sampling plan; do not stop at the first green result. Run the relevant check after a fix, broadening only when impact or remaining uncertainty warrants it.
+- Stop when applicable required checks pass and the investigated questions are resolved. Each requested report file/format is a distinct validation target; validate both outputs in `both` mode. Do not add tests that merely repeat existing assertions or mirror implementation without protecting a meaningful behavior.
+
 ## Coverage
 
 - Exclude dependency directories, generated/minified files, binary assets, caches, `.git`, and build outputs by default. Inspect lockfiles when dependency, supply-chain, or release evidence requires them. Respect first-party vendored code and document overrides.

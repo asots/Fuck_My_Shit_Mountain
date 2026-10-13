@@ -44,6 +44,12 @@ Focus on whether the tests provide real confidence in the codebase.
 - Test environment consistency
 - Test reporting (what breaks, where, why)
 
+### Repeated Execution and CI Overlap
+- Trace commands, aliases, wrapper tasks, and CI jobs to their actual suites, arguments, fixtures, and environments. Different command names can run the same checks.
+- Identify repeated successful runs against unchanged relevant inputs with no additional risk, environment, or independence requirement. Use command history or CI records to substantiate execution claims; repository structure alone does not establish what an AI previously ran.
+- Check whether CI stages rerun suites already covered by an earlier job without a distinct contract or required gate. Explain the overlap and observed runtime/resource cost when available; do not invent timings.
+- Preserve meaningful platform/version matrices, permission and boundary scenarios, unit/integration boundaries, required release gates, and planned flakiness/stress sampling. Similar subjects alone do not make executions redundant.
+
 ## Grouping
 
 Group recommendations into:
