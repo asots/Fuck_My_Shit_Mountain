@@ -31,6 +31,15 @@ Focus on whether this project can be safely released, installed, upgraded, and r
 - SBOM generation
 - Binary / package provenance
 
+### Repository Hygiene and Temporary Artifacts
+- Inventory tracked paths with `git ls-files -z` before filtering generated/build/dependency directories. Check status for new files and `git ls-files -ci --exclude-standard -z` for tracked files that also match ignore rules; an ignored tracked file is a lead, not proof that it should be removed.
+- Look for abandoned probe/debug scripts, raw logs, transient screenshots, caches, local environment files, dependency installs, redundant report copies, and reproducible build output accidentally tracked or staged. Distinguish current task output from pre-existing files.
+- Trace each candidate's consumers in tests, build/release commands, documentation, packaging, and CI. Confirm whether it is reproducible, has an intentional retention policy, or is required for offline/distribution workflows.
+- Preserve purposeful fixtures, regression snapshots/golden files, migrations, lockfiles, documentation images, vendored code, and intentionally shipped prebuilt assets. Directory names, file extensions, generated origin, or being unreferenced by source imports alone do not establish clutter.
+- Check ignore rules against outputs tools actually produce. Missing ignore coverage and already tracked unwanted output are different problems; adding `.gitignore` alone cannot resolve the latter.
+- Report concrete cost or risk, such as clone/package size, noisy diffs, conflicting copies, accidental local configuration, or sensitive data exposure. Use observed sizes/records where available; do not invent measurements or escalate severity based on file count alone.
+- Recommend narrowly scoped removal/untracking, ignore patterns, or an output/retention policy, naming the files and coverage/assets to preserve. Inspect staged scope when implementation is requested; do not remove existing assets during an audit.
+
 ### Installation
 - Install script safety (no curl-bash without verification)
 - Package manager registration (npm, cargo, pip, docker)

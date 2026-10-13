@@ -47,6 +47,13 @@ Auditing authorizes inspection and the requested report artifacts. Change applic
 - For failures, investigate before repeating an unchanged command. For flakiness or stress analysis, define the hypothesis and a bounded sampling plan; do not stop at the first green result. Run the relevant check after a fix, broadening only when impact or remaining uncertainty warrants it.
 - Stop when applicable required checks pass and the investigated questions are resolved. Each requested report file/format is a distinct validation target; validate both outputs in `both` mode. Do not add tests that merely repeat existing assertions or mirror implementation without protecting a meaningful behavior.
 
+## Artifact Hygiene
+
+- Put scratch scripts, probe fixtures, raw logs, screenshots, and disposable validation output in a temporary directory outside the checkout. Keep requested deliverables in their agreed location; creating an audit report or history record does not by itself authorize committing it.
+- Before delivery, compare Git status with the initial state and inspect any staged changes. Account for files created by the audit or its tools, including ignored output. Remove only known disposable files created by this task; preserve user work, requested evidence/deliverables, and intentionally versioned assets. Never use broad cleanup to make the workspace look clean.
+- When repository hygiene is in scope, inspect tracked paths before applying source-content exclusions. `.gitignore` does not remove already tracked files; dependency/build directories excluded from code reading can still be evidence of repository clutter. Use `prompts/release-audit.md` for the checks and intentional-file exceptions.
+- Require evidence of purpose, consumers, reproducibility, and project conventions before labeling a tracked file unnecessary. Audit-only work recommends cleanup without deleting/untracking existing files or changing ignore rules; perform such changes only within explicitly requested implementation scope.
+
 ## Coverage
 
 - Exclude dependency directories, generated/minified files, binary assets, caches, `.git`, and build outputs by default. Inspect lockfiles when dependency, supply-chain, or release evidence requires them. Respect first-party vendored code and document overrides.
@@ -79,7 +86,7 @@ Redact secrets before including code or command excerpts in terminal output, rep
 | `testing` | `prompts/testing-audit.md` | Test quality & gaps |
 | `maintainability` | `prompts/maintainability-audit.md` | Complexity, coupling, principles |
 | `design` | `prompts/design-audit.md` | Engineering principles and design risk |
-| `release` | `prompts/release-audit.md` | Release readiness |
+| `release` | `prompts/release-audit.md` | Release readiness, tracked artifacts, repository hygiene |
 | `documentation` | `prompts/documentation-audit.md` | Docs accuracy, setup, operator/developer guidance |
 | `observability` | `prompts/observability-audit.md` | Logging, metrics, tracing, health checks, alerting |
 | `configuration` | `prompts/configuration-audit.md` | Config validation, defaults, feature flags, env separation |
