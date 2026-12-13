@@ -23,7 +23,7 @@
 
 共有 26 个专项维度，以及 `full`、`incremental` 两个范围入口。增量模式可以与专项组合，例如 `incremental,security,concurrency`。PR 审计使用 `main...HEAD` 比较分叉点以来的变更；明确要求两端快照比较时保留 `v1.2.0..HEAD` 等范围。当前工作区或暂存区审计另行说明是否包含未提交与未跟踪文件。
 
-HTML 保留侧边栏、评分卡片和各维度分析，以固定标记识别结构并允许本地化。Markdown 的隐藏章节/字段标记不影响阅读。JSON 遵循 `templates/audit-report.json`；允许零发现、未评估分数为 `null`，每个专项使用统一的发现项字段。
+AI 只填写 JSON 内容，`scripts/render_report.py` 自动计算统计、等级和总分，用 `templates/audit-report.html` 生成一份离线报告。顶部菜单可以在 `classic`、`obsidian`、`swiss`、`aurora`、`atlas`、`brief` 之间切换。默认打开 Aurora，可用 `--theme` 指定初始布局或选 `random`。长报告可用 Atlas 固定目录，PR 可选 Brief 单栏。各主题都可以离线搜索、筛选、切换明暗和打印完整报告。Markdown 的隐藏章节/字段标记不影响阅读。JSON 遵循 `templates/audit-report.json`；允许零发现、未评估分数为 `null`，每个专项使用统一的发现项字段。
 
 ## 安装与使用
 
@@ -139,7 +139,8 @@ cp -R Fuck_My_Shit_Mountain/fuck-my-shit-mountain ~/.codex/skills/
 
 ```bash
 python3 fuck-my-shit-mountain/scripts/report_lint.py --modes full audit-report-*.md
-python3 fuck-my-shit-mountain/scripts/report_lint.py --modes security,release audit-report-*.html
+python3 fuck-my-shit-mountain/scripts/render_report.py docs/demo.json -o /tmp/audit-demo.html
+python3 fuck-my-shit-mountain/scripts/report_lint.py /tmp/audit-demo.html
 python3 fuck-my-shit-mountain/scripts/report_lint.py --modes incremental,security audit-report-*.json
 ```
 

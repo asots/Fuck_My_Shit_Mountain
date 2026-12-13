@@ -1,0 +1,320 @@
+{
+  "metadata": {
+    "project": "Orchid Checkout",
+    "reportLanguage": "zh-CN",
+    "date": "2026-12-13",
+    "reviewer": "DEMO / FAKE / NOT A REAL AUDIT",
+    "commitHash": "85df12a",
+    "scope": "main · 订单、库存与导出模块",
+    "auditModes": [
+      "stability",
+      "data-integrity",
+      "performance",
+      "testing",
+      "maintainability",
+      "security",
+      "design",
+      "release"
+    ]
+  },
+  "executiveSummary": {
+    "text": "优先处理重复下单和库存回补遗漏。订单导出的内存峰值仍需用大批量数据验证。"
+  },
+  "scoreDashboard": {
+    "dimensions": [
+      {
+        "name": "Security",
+        "score": 8,
+        "coverageConfidence": "Medium",
+        "justification": "核对了订单访问范围"
+      },
+      {
+        "name": "Stability",
+        "score": 5,
+        "coverageConfidence": "High",
+        "justification": "重试与取消用例失败"
+      },
+      {
+        "name": "Performance",
+        "score": 7,
+        "coverageConfidence": "Low",
+        "justification": "仅复核导出逻辑"
+      },
+      {
+        "name": "Testing",
+        "score": 6,
+        "coverageConfidence": "Medium",
+        "justification": "缺少金额断言"
+      },
+      {
+        "name": "Maintainability",
+        "score": 8,
+        "coverageConfidence": "Medium",
+        "justification": "两处状态映射重复"
+      },
+      {
+        "name": "Design",
+        "score": 8,
+        "coverageConfidence": "Medium",
+        "justification": "模块边界清晰"
+      },
+      {
+        "name": "Release",
+        "score": 8,
+        "coverageConfidence": "Medium",
+        "justification": "模拟构建通过"
+      }
+    ]
+  },
+  "projectMap": {
+    "structure": "购物车提交订单，库存服务预留商品，异步任务生成导出文件。",
+    "keyComponents": [
+      "订单服务",
+      "库存服务",
+      "导出队列"
+    ],
+    "riskAreas": [
+      "订单重试",
+      "库存回补",
+      "大批量导出"
+    ]
+  },
+  "coverageMatrix": [
+    {
+      "dimension": "stability",
+      "coverage": "Medium",
+      "evidenceInspected": "orders.ts:82 · submit",
+      "exclusions": "仅覆盖样例流程"
+    },
+    {
+      "dimension": "data-integrity",
+      "coverage": "Medium",
+      "evidenceInspected": "stock.ts:45 · cancel",
+      "exclusions": "仅覆盖样例流程"
+    },
+    {
+      "dimension": "performance",
+      "coverage": "Low",
+      "evidenceInspected": "export.ts:21 · build",
+      "exclusions": "未做压力测试"
+    },
+    {
+      "dimension": "testing",
+      "coverage": "Medium",
+      "evidenceInspected": "discount.test.ts:17 · apply",
+      "exclusions": "仅覆盖样例流程"
+    },
+    {
+      "dimension": "maintainability",
+      "coverage": "Medium",
+      "evidenceInspected": "labels.ts:12 · names",
+      "exclusions": "仅覆盖样例流程"
+    },
+    {
+      "dimension": "security",
+      "coverage": "Medium",
+      "evidenceInspected": "订单访问范围",
+      "exclusions": "仅覆盖样例流程"
+    },
+    {
+      "dimension": "design",
+      "coverage": "Medium",
+      "evidenceInspected": "模块依赖图",
+      "exclusions": "仅覆盖样例流程"
+    },
+    {
+      "dimension": "release",
+      "coverage": "Medium",
+      "evidenceInspected": "构建记录",
+      "exclusions": "仅覆盖样例流程"
+    }
+  ],
+  "topRisks": [
+    {
+      "findingId": "F1",
+      "severity": "High",
+      "title": "重复提交产生两张订单",
+      "summary": "用户看到重复订单，仓库可能重复配货。"
+    },
+    {
+      "findingId": "F2",
+      "severity": "High",
+      "title": "取消订单后库存未回补",
+      "summary": "商品提前显示售罄。"
+    },
+    {
+      "findingId": "F3",
+      "severity": "Medium",
+      "title": "大批量导出可能耗尽内存",
+      "summary": "导出可能中断，其他任务需要等待。"
+    }
+  ],
+  "detailedFindings": [
+    {
+      "id": "F1",
+      "title": "重复提交产生两张订单",
+      "severity": "High",
+      "category": "stability",
+      "affectedArea": "订单提交",
+      "status": "Confirmed",
+      "confidence": "High",
+      "problem": "同一次结算请求缺少幂等保护。",
+      "failureScenario": "首次响应超时后客户端自动重试。",
+      "userVisibleImpact": "用户看到重复订单，仓库可能重复配货。",
+      "minimalFix": "复用业务编号并在写入时去重。",
+      "regressionTestSuggestion": "连续提交同一请求两次，核对返回同一订单。",
+      "estimatedEffort": "4 小时",
+      "evidence": {
+        "file": "orders.ts:82",
+        "functionOrModule": "submit",
+        "relevantBehavior": "重试时重新生成业务编号，服务将两次提交分别入库。"
+      }
+    },
+    {
+      "id": "F2",
+      "title": "取消订单后库存未回补",
+      "severity": "High",
+      "category": "data-integrity",
+      "affectedArea": "库存预留",
+      "status": "Confirmed",
+      "confidence": "High",
+      "problem": "取消订单时没有释放预留库存。",
+      "failureScenario": "用户在付款前取消订单。",
+      "userVisibleImpact": "商品提前显示售罄。",
+      "minimalFix": "在取消事务中释放预留量。",
+      "regressionTestSuggestion": "两次取消后核对可售库存等于初始值。",
+      "estimatedEffort": "3 小时",
+      "evidence": {
+        "file": "stock.ts:45",
+        "functionOrModule": "cancel",
+        "relevantBehavior": "取消分支只修改订单状态，预留量仍保留。"
+      }
+    },
+    {
+      "id": "F3",
+      "title": "大批量导出可能耗尽内存",
+      "severity": "Medium",
+      "category": "performance",
+      "affectedArea": "批量导出",
+      "status": "Suspected",
+      "confidence": "Medium",
+      "problem": "导出占用的内存随订单总量增长。",
+      "failureScenario": "多个店铺同时导出全年订单。",
+      "userVisibleImpact": "导出可能中断，其他任务需要等待。",
+      "minimalFix": "分批读取并逐行写入。",
+      "regressionTestSuggestion": "对比十万行和百万行的峰值内存。",
+      "estimatedEffort": "1 天",
+      "evidence": {
+        "file": "export.ts:21",
+        "functionOrModule": "build",
+        "relevantBehavior": "导出任务在首行写出前载入全量记录，峰值尚未实测。"
+      }
+    },
+    {
+      "id": "F4",
+      "title": "折扣用例遗漏金额断言",
+      "severity": "Low",
+      "category": "testing",
+      "affectedArea": "金额计算",
+      "status": "Confirmed",
+      "confidence": "High",
+      "problem": "测试无法识别折扣计算错误。",
+      "failureScenario": "修改折扣舍入规则。",
+      "userVisibleImpact": "折扣差一分钱时测试仍能通过。",
+      "minimalFix": "断言折后金额和舍入边界。",
+      "regressionTestSuggestion": "将预期金额调低一分，确认测试失败。",
+      "estimatedEffort": "30 分钟",
+      "evidence": {
+        "file": "discount.test.ts:17",
+        "functionOrModule": "apply",
+        "relevantBehavior": "用例只检查返回对象是否存在。"
+      }
+    },
+    {
+      "id": "F5",
+      "title": "状态名称在两处维护",
+      "severity": "Info",
+      "category": "maintainability",
+      "affectedArea": "订单状态",
+      "status": "Confirmed",
+      "confidence": "High",
+      "problem": "两份独立的状态映射容易出现文案差异。",
+      "failureScenario": "新增订单状态。",
+      "userVisibleImpact": "维护者需要同步编辑两份映射。",
+      "minimalFix": "共用同一份状态表。",
+      "regressionTestSuggestion": "逐一核对列表与明细文案。",
+      "estimatedEffort": "20 分钟",
+      "evidence": {
+        "file": "labels.ts:12",
+        "functionOrModule": "names",
+        "relevantBehavior": "列表和明细各有一份状态映射。"
+      }
+    }
+  ],
+  "dimensionSections": {
+    "stability": {
+      "summary": "重试时重新生成业务编号，服务将两次提交分别入库。",
+      "verifiedChecks": [
+        "模拟执行订单与库存测试，12 项通过，2 项失败。"
+      ]
+    },
+    "data-integrity": {
+      "summary": "取消分支只修改订单状态，预留量仍保留。",
+      "verifiedChecks": []
+    },
+    "performance": {
+      "summary": "导出任务在首行写出前载入全量记录，峰值尚未实测。",
+      "verifiedChecks": []
+    },
+    "testing": {
+      "summary": "用例只检查返回对象是否存在。",
+      "verifiedChecks": []
+    },
+    "maintainability": {
+      "summary": "列表和明细各有一份状态映射。",
+      "verifiedChecks": []
+    },
+    "security": {
+      "summary": "在已检查的样例中没有发现需单列的问题。",
+      "verifiedChecks": []
+    },
+    "design": {
+      "summary": "在已检查的样例中没有发现需单列的问题。",
+      "verifiedChecks": []
+    },
+    "release": {
+      "summary": "在已检查的样例中没有发现需单列的问题。",
+      "verifiedChecks": []
+    }
+  },
+  "fixOrder": [
+    {
+      "priority": 1,
+      "findingId": "F1",
+      "reason": "复用业务编号并在写入时去重。"
+    },
+    {
+      "priority": 2,
+      "findingId": "F2",
+      "reason": "在取消事务中释放预留量。"
+    },
+    {
+      "priority": 3,
+      "findingId": "F3",
+      "reason": "先测量内存峰值，再决定是否改动。"
+    }
+  ],
+  "quickWins": [
+    {
+      "findingId": "F4",
+      "effort": "30 分钟",
+      "impact": "断言折后金额和舍入边界。"
+    },
+    {
+      "findingId": "F5",
+      "effort": "20 分钟",
+      "impact": "共用同一份状态表。"
+    }
+  ],
+  "principles": "订单服务应统一处理重试，库存服务负责释放预留量。F1、F2 分别对应这两处职责边界。"
+}

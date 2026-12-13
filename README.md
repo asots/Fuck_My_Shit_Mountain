@@ -46,7 +46,7 @@
 - 🔍 **证据闭环（Evidence-Based）**：每条发现必须具备具体的代码行号、真实触发条件、影响推导与工时预估，拒绝无凭据的主观臆断。
 - 🚦 **真假风险区分**：严格隔离**已确认缺陷**与**待确认风险**，未深入覆盖的区域明确标注为 `Not assessed`，绝不把“未发现”粉饰为满分。
 - ⚡ **增量审计（Incremental Mode）**：支持基于 `git diff` 针对 PR 变更文件展开定向审查，快速嵌入日常代码 Review 与持续交付流。
-- 📊 **专业报告呈现**：支持一键导出交互式单页 **HTML 报告**、自动化流程适用的 **JSON 数据**，以及极简的 **Markdown 文档**。内置**旧版经典**与 **3 款高颜值全新设计**（黑曜极客 Obsidian Cyber、瑞士极简 Swiss Editorial、极光控制台 Aurora Console），生成 HTML 时可由用户指定或让 AI 随机精选！
+- 📊 **报告输出** 支持 Markdown、JSON 和离线 HTML。AI 准备一份结构化内容，脚本生成带六套布局的单文件报告。读者可以在页面内切换主题、搜索证据、筛选发现和打印完整报告。
 
 ---
 
@@ -106,7 +106,7 @@ rm -rf /tmp/shit-mountain
 请使用 fuck-my-shit-mountain 对当前项目进行全量审计。
 报告语言：中文
 输出格式：html
-HTML主题：aurora (可选: classic / obsidian / swiss / aurora / random)
+HTML主题：aurora (可选: classic / obsidian / swiss / aurora / atlas / brief / random)
 ```
 
 ---
@@ -132,7 +132,13 @@ Overall         ██████░░░░  6.6  B   主体框架基本成�
 ### 在线交互式 Demo 报告
 
 👉 **[点击预览在线 Demo 页面](https://xinian-dada.github.io/Fuck_My_Shit_Mountain/)**  
-*(支持深浅色自适应、侧边栏滚动监听、风险等级过滤与详细整改卡片)*
+下载仓库后直接打开 [本地示例](docs/index.html)，在顶部切换 Aurora、Classic、Obsidian、Swiss、Atlas 和 Brief。演示数据均为虚构。修改 [示例内容](docs/demo.json) 后，在仓库根目录运行以下命令即可重新生成。只需 Python 3 标准库。
+
+```sh
+python3 fuck-my-shit-mountain/scripts/render_report.py docs/demo.json -o docs/index.html
+```
+
+`--theme atlas` 可以指定初始布局，默认是 Aurora。脚本也接受完整审计 JSON。仅生成 HTML 时可以省略 `findingStatistics`、`scoreDashboard.overall` 和各评分项的 `grade`，这些字段由脚本计算。
 
 ---
 
