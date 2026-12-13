@@ -194,6 +194,16 @@ class ReportLintTests(unittest.TestCase):
         report['metadata']['scope'] = 'main...HEAD; merge base abc123, head def456'
         self.assertEqual(self.check(report, '.json', 'incremental,security'), [])
 
+    def test_json_scope_must_match_even_when_dimensions_match(self):
+        report = json_report()
+        requested = 'security, INCREMENTAL'
+        mismatch = 'Requested incremental scope differs from JSON metadata modes'
+        self.assertIn(mismatch, self.check(report, '.json', requested))
+        report['metadata'].update(auditModes=['incremental', 'security'], scope='main...HEAD')
+        self.assertIn(mismatch, self.check(report, '.json', 'security'))
+        self.assertEqual(self.check(report, '.json', requested), [])
+        self.assertEqual(self.check(report, '.json', None), [])
+
     def test_html_comment_cannot_fake_a_section(self):
         text = html_report().replace('<section id="security">中文标题</section>', '<!-- id="security" -->')
         self.assertIn('Missing HTML section id: security', self.check(text, '.html'))

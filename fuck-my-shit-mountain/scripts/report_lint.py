@@ -62,9 +62,12 @@ def lint_secrets(text: str, issues: list[str]) -> None:
             issues.append(f"Possible unredacted secret near line {line}; value withheld")
 
 
+def mode_tokens(modes: str | None) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(re.findall(r"[^,\s]+", (modes or "").lower())))
+
+
 def expand_modes(modes: str | None, issues: list[str]) -> tuple[str, ...]:
-    selected = list(dict.fromkeys(re.split(r"[,\s]+", (modes or "").strip().lower())))
-    selected = [mode for mode in selected if mode]
+    selected = mode_tokens(modes)
     for mode in selected:
         if mode not in {*FULL_SECTION_IDS, "full", "incremental"}:
             issues.append("Unknown audit mode; use a prompt filename without '-audit.md'")
@@ -240,10 +243,15 @@ def lint_json(text: str, modes: str | None, issues: list[str]) -> None:
     issues.extend(schema_issues)
     if schema_issues:
         return
-    selected = expand_modes(",".join(report["metadata"]["auditModes"]), issues)
-    if modes and set(selected) != set(expand_modes(modes, issues)):
-        issues.append("Requested modes differ from JSON metadata modes")
-    if "incremental" in report["metadata"]["auditModes"] and not report["metadata"].get("scope"):
+    declared = report["metadata"]["auditModes"]
+    selected = expand_modes(",".join(declared), issues)
+    incremental = "incremental" in declared
+    if modes:
+        if set(selected) != set(expand_modes(modes, issues)):
+            issues.append("Requested modes differ from JSON metadata modes")
+        if incremental != ("incremental" in mode_tokens(modes)):
+            issues.append("Requested incremental scope differs from JSON metadata modes")
+    if incremental and not report["metadata"].get("scope"):
         issues.append("Incremental JSON report requires its resolved Git scope")
     covered = [row["dimension"] for row in report["coverageMatrix"]]
     if len(covered) != len(set(covered)):

@@ -56,6 +56,8 @@ Read the selected HTML template: `templates/audit-report.html` (classic), `templ
 
 Follow `templates/audit-report.json`, which is a schema, not a report to copy. Required sections include `dimensionSections`, `fixOrder`, and `quickWins`; use empty arrays when there is nothing to list. Key dimension analysis and coverage rows by canonical mode ID, such as `data-integrity`, rather than display labels or camelCase variants. Each dimension analysis has a `summary`; `verifiedChecks` is optional.
 
+For incremental reviews, include `incremental` in `metadata.auditModes` alongside any focused modes and record the resolved Git comparison in `metadata.scope`. Pass the same selection to `--modes` so the linter can check both Git scope and dimensions.
+
 Use `null` for commitHash outside Git and for score/grade of Not assessed score dimensions. If no score dimension was assessed, overall score and grade are also `null`. Otherwise aggregate only assessed scores using `rubrics/scoring.md`. Each score includes `coverageConfidence`. A JSON finding's `userVisibleImpact` corresponds to the issue card's "Why it matters" field, and `problem` is required. Top risks and remediation entries reference existing finding IDs.
 
 The standard-library linter validates the constraints used by this bundled schema and fails when it encounters unsupported schema constraints. It is not a general-purpose JSON Schema implementation.
