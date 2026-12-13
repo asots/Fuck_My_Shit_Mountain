@@ -451,6 +451,11 @@
         }
       }
     },
+    "principles": {
+      "type": "string",
+      "description": "Optional design principles analysis, with finding IDs where applicable.",
+      "minLength": 1
+    },
     "fixOrder": {
       "type": "array",
       "items": {

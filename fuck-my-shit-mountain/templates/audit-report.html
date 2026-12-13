@@ -1,270 +1,592 @@
-<!DOCTYPE html>
-<html lang="[[LANGUAGE_TAG]]">
+<!doctype html>
+<html lang="[[LANGUAGE_TAG]]" data-layout="[[LAYOUT]]" data-theme="[[MODE]]">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>[[REPORT_TITLE]]</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[[PROJECT]] · [[REPORT_TITLE]]</title>
 <style>
-  :root {
-    --sidebar-bg: #1a1f2e;
-    --sidebar-hover: #242a3d;
-    --sidebar-active: #2d3555;
-    --bg: #f0f3f7;
-    --card-bg: #ffffff;
-    --border: #e6eaef;
-    --text: #1e2233;
-    --text-secondary: #6b7394;
-    --accent: #3370ff;
-    --accent-light: #e8f0ff;
-    --success: #34c759;
-    --warning: #ff9500;
-    --danger: #ff3b30;
-    --info: #5ac8fa;
-    --badge-critical: #ff3b30;
-    --badge-high: #ff9500;
-    --badge-medium: #3370ff;
-    --badge-low: #8e8e93;
-    --badge-info: #5ac8fa;
-    --bar-bg: #e8eaed;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.8;
-    display: flex;
-    min-height: 100vh;
-    font-size: 15px;
-  }
-  .sidebar { width: 240px; background: var(--sidebar-bg); color: #fff; flex-shrink: 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-  .sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,.06); }
-  .sidebar-header h1 { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
-  .sidebar-header .sub { font-size: 12px; color: rgba(255,255,255,.4); margin-top: 4px; }
-  .sidebar-nav { padding: 8px 0; flex: 1; }
-  .sidebar-nav a { display: flex; align-items: center; gap: 12px; padding: 14px 20px; color: rgba(255,255,255,.6); text-decoration: none; font-size: 14px; transition: all .15s; border-left: 3px solid transparent; }
-  .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
-  .sidebar-nav a.active { background: var(--sidebar-active); color: #fff; border-left-color: var(--accent); }
-  .sidebar-nav a .icon { width: 18px; text-align: center; font-size: 14px; }
-  .sidebar-footer { padding: 12px 20px; border-top: 1px solid rgba(255,255,255,.06); font-size: 11px; color: rgba(255,255,255,.3); }
-  .main { flex: 1; min-width: 0; padding: 32px 40px 80px; }
-  .page-header { margin-bottom: 32px; }
-  .page-header h2 { font-size: 26px; font-weight: 700; }
-  .page-header .meta { font-size: 14px; color: var(--text-secondary); margin-top: 6px; display: flex; gap: 20px; flex-wrap: wrap; }
-  .page-header .meta span { display: flex; align-items: center; gap: 4px; }
-  .card { background: var(--card-bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; overflow: hidden; }
-  .card-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 15px; }
-  .card-body { padding: 24px; }
-  .score-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-  .score-item { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border); }
-  .score-item .label { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .4px; }
-  .score-item .bar-row { display: flex; align-items: center; gap: 12px; }
-  .score-item .bar-track { flex: 1; height: 10px; background: var(--bar-bg); border-radius: 5px; overflow: hidden; }
-  .score-item .bar-fill { height: 100%; border-radius: 5px; transition: width .6s ease; }
-  .score-item .value { font-size: 22px; font-weight: 700; min-width: 52px; text-align: right; }
-  .score-item .grade { font-size: 15px; font-weight: 700; min-width: 22px; text-align: center; }
-  .bar-fill.s { background: linear-gradient(90deg, #34c759, #30d158); }
-  .bar-fill.a { background: linear-gradient(90deg, #3370ff, #5e8cff); }
-  .bar-fill.b { background: linear-gradient(90deg, #ff9500, #ffb340); }
-  .bar-fill.c { background: linear-gradient(90deg, #ff3b30, #ff6b61); }
-  .bar-fill.d { background: linear-gradient(90deg, #ff6b61, #ff9f91); }
-  .bar-fill.f { background: linear-gradient(90deg, #9b1d1a, #d63031); }
-  .grade-s { color: #34c759; } .grade-a { color: #3370ff; }
-  .grade-b { color: #ff9500; } .grade-c { color: #ff3b30; }
-  .grade-d { color: #ff6b61; } .grade-f { color: #9b1d1a; }
-  .overall-row { grid-column: 1 / -1; background: linear-gradient(135deg, #1a1f2e, #2d3555); border-color: transparent; }
-  .overall-row .label { color: rgba(255,255,255,.6); }
-  .overall-row .value { color: #fff; }
-  .overall-row .grade { color: #34c759; }
-  .overall-row .bar-fill { background: linear-gradient(90deg, #34c759, #30d158); }
-  .stats-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  .stat-card { flex: 1; min-width: 140px; padding: 20px 24px; background: var(--card-bg); border-radius: 10px; border: 1px solid var(--border); text-align: center; }
-  .stat-card .num { font-size: 32px; font-weight: 700; line-height: 1.3; }
-  .stat-card .desc { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
-  .finding { border-left: 4px solid var(--border); margin-bottom: 20px; padding: 20px 24px; border-radius: 0 10px 10px 0; background: #fafbfc; border: 1px solid var(--border); border-left-width: 4px; }
-  .finding.severity-critical { border-left-color: var(--badge-critical); }
-  .finding.severity-high { border-left-color: var(--badge-high); }
-  .finding.severity-medium { border-left-color: var(--badge-medium); }
-  .finding.severity-low { border-left-color: var(--badge-low); }
-  .finding.severity-info { border-left-color: var(--badge-info); }
-  .finding-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-  .finding-header h4 { font-size: 16px; font-weight: 600; flex: 1; }
-  .badge { display: inline-block; padding: 3px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; line-height: 1.6; }
-  .badge-critical { background: #ffeae9; color: var(--badge-critical); }
-  .badge-high { background: #fff3e0; color: var(--badge-high); }
-  .badge-medium { background: var(--accent-light); color: var(--badge-medium); }
-  .badge-low { background: #f2f2f5; color: var(--badge-low); }
-  .badge-info { background: #e4f5ff; color: #007aff; }
-  .badge-confirmed { background: #e8ffe8; color: #248a3d; }
-  .badge-suspected { background: #fff8e1; color: #b8860b; }
-  .badge-s { background: #e8ffe8; color: #248a3d; }
-  .badge-a { background: var(--accent-light); color: var(--accent); }
-  .badge-b { background: #fff3e0; color: var(--warning); }
-  .badge-c { background: #ffeae9; color: var(--danger); }
-  .finding-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
-  .finding-meta span { display: flex; align-items: center; gap: 4px; }
-  .finding .evidence { margin: 12px 0; padding: 14px 18px; background: #f0f2f5; border-radius: 8px; font-family: "SF Mono","Fira Code","Consolas",monospace; font-size: 13px; line-height: 1.8; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
-  .finding .problem { font-size: 14px; margin: 12px 0; color: var(--text); line-height: 1.8; }
-  .finding .fix-box { margin-top: 12px; padding: 14px 18px; background: #f0f7ff; border-radius: 8px; border: 1px solid #d6e4ff; font-size: 13px; }
-  .finding .fix-box code { display: block; margin-top: 6px; padding: 12px 16px; background: #1e2233; color: #cdd6f4; border-radius: 6px; font-family: "SF Mono","Fira Code","Consolas",monospace; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; }
-  .fix-label { font-weight: 600; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .3px; }
-  .section-title { font-size: 20px; font-weight: 700; margin: 36px 0 20px; padding-bottom: 10px; border-bottom: 2px solid var(--border); display: flex; align-items: center; gap: 8px; }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; padding: 12px 16px; font-weight: 600; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; border-bottom: 2px solid var(--border); background: #f8fafc; }
-  td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
-  tr:last-child td { border-bottom: none; }
-  .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
-  .check-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.6; }
-  .check-item .check { color: var(--success); font-weight: 700; }
-  .check-item .cross { color: var(--danger); font-weight: 700; }
-  .win-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-  .win-card { padding: 16px; background: linear-gradient(135deg, #f0f7ff, #e8f0ff); border-radius: 8px; border: 1px solid #d6e4ff; }
-  .win-card .win-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-  .win-card .win-meta { font-size: 11px; color: var(--text-secondary); }
-  .small { font-size: 13px; color: var(--text-secondary); }
-  .code-block { margin: 8px 0; padding: 14px 18px; background: #1e2233; color: #cdd6f4; border-radius: 6px; font-family: "SF Mono","Fira Code","Consolas",monospace; font-size: 13px; overflow-x: auto; white-space: pre; line-height: 1.7; }
-  .hl { color: #f7768e; font-weight: 600; } .cm { color: #565f89; }
-  .kw { color: #bb9af7; } .fn { color: #7aa2f7; }
-  .ty { color: #ff9e64; } .op { color: #89ddff; }
-  .str { color: #9ece6a; } .nu { color: #ff9e64; }
-  @media (max-width: 768px) { .sidebar { display: none; } .main { padding: 16px; } .score-grid { grid-template-columns: 1fr; } .stats-row { flex-direction: column; } .check-list { grid-template-columns: 1fr; } .win-grid { grid-template-columns: 1fr; } }
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #c1c7d0; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #a8adb8; }
+[data-layout="aurora"][data-theme="light"] {
+  color-scheme:light; --r:18px; --bg:#f4f6fb; --surface:#ffffff; --ink:#172141; --muted:#526081; --line:#dce2f1; --soft:#ecf0fa; --accent:#5451ca; --on:#ffffff;
+}
+[data-layout="aurora"][data-theme="dark"] {
+  color-scheme:dark; --r:18px; --bg:#0e1121; --surface:#171b31; --ink:#f0f2ff; --muted:#a4b1d4; --line:#2e3556; --soft:#272e4c; --accent:#a99cfb; --on:#14152a;
+}
+[data-layout="classic"][data-theme="light"] {
+  color-scheme:light; --r:9px; --bg:#eff3f5; --surface:#ffffff; --ink:#162d46; --muted:#506479; --line:#d4dfe6; --soft:#eaf1f6; --accent:#125a8f; --on:#ffffff;
+}
+[data-layout="classic"][data-theme="dark"] {
+  color-scheme:dark; --r:9px; --bg:#101c29; --surface:#162639; --ink:#eaf4fd; --muted:#a4bcd4; --line:#344e65; --soft:#21374c; --accent:#95cdfa; --on:#112235;
+}
+[data-layout="obsidian"][data-theme="light"] {
+  color-scheme:light; --r:4px; --bg:#f3f5f2; --surface:#ffffff; --ink:#15221f; --muted:#4c615b; --line:#c7d3cd; --soft:#e0ece6; --accent:#00664d; --on:#ffffff;
+}
+[data-layout="obsidian"][data-theme="dark"] {
+  color-scheme:dark; --r:4px; --bg:#0d1012; --surface:#15191d; --ink:#ecf2f3; --muted:#a1afb5; --line:#30383d; --soft:#242e32; --accent:#8eebbc; --on:#15201f;
+}
+[data-layout="swiss"][data-theme="light"] {
+  color-scheme:light; --r:0px; --bg:#faf8f2; --surface:#faf8f2; --ink:#201f1d; --muted:#635f59; --line:#ccc6b8; --soft:#ece9e0; --accent:#b2321e; --on:#ffffff;
+}
+[data-layout="swiss"][data-theme="dark"] {
+  color-scheme:dark; --r:0px; --bg:#211f1c; --surface:#211f1c; --ink:#faf5e9; --muted:#c3bdb4; --line:#5e584f; --soft:#37332e; --accent:#ff9478; --on:#241913;
+}
+[data-layout="atlas"][data-theme="light"] {
+  color-scheme:light; --r:12px; --bg:#f2f5f1; --surface:#fffffc; --ink:#20352e; --muted:#576961; --line:#d8e1da; --soft:#eaf1ea; --accent:#14644f; --on:#ffffff;
+}
+[data-layout="atlas"][data-theme="dark"] {
+  color-scheme:dark; --r:12px; --bg:#101e1b; --surface:#182b26; --ink:#ecf4ea; --muted:#abc5b9; --line:#324b43; --soft:#273e38; --accent:#96dabc; --on:#0f261d;
+}
+[data-layout="brief"][data-theme="light"] {
+  color-scheme:light; --r:6px; --bg:#ffffff; --surface:#ffffff; --ink:#272230; --muted:#68606f; --line:#ddd7e3; --soft:#f3eff6; --accent:#7438ab; --on:#ffffff;
+}
+[data-layout="brief"][data-theme="dark"] {
+  color-scheme:dark; --r:6px; --bg:#19171d; --surface:#19171d; --ink:#f7effe; --muted:#b9adbf; --line:#433c48; --soft:#2a2530; --accent:#d5adfa; --on:#20142e;
+}
+[hidden] { display:none !important }
+.tools input { flex:1 1 240px }
+nav a:hover { color:var(--accent) }
+#directory { width:10rem; padding:5px 10px; min-height:34px }
+nav { align-items:center }
+@media screen and (max-width:900px) {
+  .wrap nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin }
+  .wrap nav>* { flex:none }
+}
+.dial.unrated::before { display:none }
+.dial.unrated b { font-size:1.45rem }
+* { box-sizing:border-box; min-width:0 }
+html { scroll-padding-top:90px; font:15px/1.65 'Inter','PingFang SC','Microsoft YaHei',sans-serif; background:var(--bg); color:var(--ink); overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+body,h1,h2,h3,p,dl,dd,ol,ul { margin:0 }
+a { color:var(--accent); text-underline-offset:4px }
+a:hover { text-decoration:underline }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+small,dt,footer,.meta,th { font-size:.86rem; color:var(--muted) }
+code,.mono,.grade,output { font: .87rem/1.6 'IBM Plex Mono',Menlo,monospace }
+.wrap { max-width:1220px; margin:auto; padding:0 clamp(18px,4vw,56px) 60px }
+.brand,.tools,.meta,.tags,.stats,.head,.tools label,.mast { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.brand { font-weight:750; letter-spacing:-.02em; font-size:1.1rem }
+.mark { display:flex; align-items:end; gap:3px; transform:skew(-16deg); margin:0 4px }
+.mark i { width:6px; height:16px; background:var(--accent) }
+.mark i:nth-child(2) { height:25px }
+.mark i:last-child { height:20px }
+.mast,.head { justify-content:space-between; padding:22px 0 }
+@media screen {
+  .mast { position:sticky; top:0; z-index:2; padding:14px 0; background:var(--bg) }
+}
+.mast .tools { gap:8px }
+.mast select { color:var(--accent); font-weight:650 }
+#directory { flex:none }
+.hero p, .dimension p, dd { white-space:pre-line }
+.hero p { text-wrap:balance }
+nav .dimension-link { display:none }
+[data-layout="atlas"] nav .dimension-link, nav.searching .dimension-link { display:block }
+@media screen and (max-width:660px) {
+  .mast .tools { width:100%; justify-content:space-between; gap:4px }
+  .mast .tools>* { padding:6px; font-size:.86rem; min-height:36px }
+  html { scroll-padding-top:128px }
+}
+@media screen and (max-height:500px) { .wrap .mast { position:static } }
+input,button,select { font:inherit; font-size:.92rem; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:9px 13px; min-height:42px; max-width:100% }
+input::placeholder { color:var(--muted) }
+select,button { cursor:pointer }
+button:hover,select:hover { border-color:var(--accent) }
+button.print { background:var(--accent); color:var(--on); border-color:transparent }
+nav { display:flex; gap:6px 22px; flex-wrap:wrap; padding:14px 0; border-block:1px solid var(--line); font-size:.91rem }
+nav a { text-decoration:none; color:var(--muted); padding:4px 0 }
+nav a[aria-current] { color:var(--accent); font-weight:700; box-shadow:inset 0 -2px }
+main { display:grid; gap:24px; margin-top:24px; grid-template-columns:repeat(12,minmax(0,1fr)) }
+main>* { grid-column:1/-1 }
+.panel,article,.hero { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:clamp(20px,2.3vw,32px) }
+.hero { display:flex; align-items:center; justify-content:space-between; gap:24px; position:relative; isolation:isolate; overflow:hidden; padding:clamp(24px,4vw,54px) }
+.hero .copy { max-width:68ch; flex:1 }
+.hero .meta { color:inherit; font-size:.9rem; gap:8px 18px }
+h1 { font-size:3rem; letter-spacing:-.05em; line-height:1.14; margin:16px 0 }
+h2 { font-size:1.22rem; line-height:1.4; letter-spacing:-.025em; margin-bottom:20px }
+h3 { font-size:1.18rem; line-height:1.5 }
+.hero p { font-size:1.07rem; max-width:66ch }
+.hero .scope { font-size:.85rem; margin-top:20px; opacity:.88 }
+.overall { text-align:center; width:clamp(164px,18vw,220px); flex:none }
+.dial { position:relative; display:grid; place-content:center; aspect-ratio:1; margin:auto; max-width:176px }
+.dial::before { content:''; position:absolute; inset:0; border-radius:50%; background:conic-gradient(var(--meter,var(--accent)) var(--fill,0%),#8695ab38 0); mask:radial-gradient(closest-side,transparent 88%,black 89%) }
+.dial b { font-size:3.5rem; line-height:1.1; letter-spacing:-.06em }
+.grade { font-size:1rem; font-weight:700 }
+.overall>div:last-child { margin-top:10px; font-size:.92rem }
+#statistics h2,.head h2 { margin:0 }
+#statistics .meta { gap:18px }
+#statistics .head { padding:0 0 18px }
+.stats { gap:0; display:grid; grid-template-columns:repeat(6,1fr) }
+[data-stat] { padding-inline:clamp(8px,2vw,28px); border-left:1px solid var(--line); display:grid; gap:3px }
+[data-stat]:first-child { padding-left:0; border:0 }
+[data-stat] b { font-size:2.05rem; line-height:1.2; letter-spacing:-.04em }
+[data-stat] span { font-size:.91rem; color:var(--muted) }
+[data-stat] span::before,.tag::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--tone,var(--accent)); margin-right:7px }
+[data-stat=Critical],.critical { --tone:#ea5062 }
+[data-stat=High],.high { --tone:#f68740 }
+[data-stat=Medium],.medium { --tone:#ebba30 }
+[data-stat=Low],.low { --tone:#3999d4 }
+[data-stat=Info],.info { --tone:#909aba }
+.spectrum { display:flex; gap:4px; margin-top:20px }
+.spectrum i { height:7px; background:var(--tone); border-radius:3px }
+#score-dashboard { grid-column:span 6 }
+#top-risks { grid-column:span 6 }
+.score { display:grid; grid-template-columns:1fr 1fr auto auto; align-items:center; gap:3px 14px; margin:16px 0 }
+.score small { grid-column:1/-1 }
+.score[data-grade=""] .track { visibility:hidden }
+.track { background:var(--soft); height:8px; border-radius:4px }
+.track i { display:block; height:100%; border-radius:inherit; background:var(--accent) }
+#top-risks ol,#fix-order ol,#quick-wins ul { padding-left:1.45em }
+li { margin:10px 0; padding-left:5px }
+li::marker { color:var(--accent); font-weight:bold }
+#top-risks li+li { border-top:1px solid var(--line); padding-top:16px; margin-top:16px }
+#top-risks a { font-weight:650; text-decoration:none }
+#top-risks a:hover { text-decoration:underline }
+#top-risks p { color:var(--muted); font-size:.94rem; margin-top:4px }
+#project-map dl,.details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px }
+#project-map dl { grid-template-columns:repeat(3,minmax(0,1fr)) }
+dt { margin-bottom:5px; font-weight:600 }
+.table { overflow:auto }
+table { border-collapse:collapse; width:100%; text-align:left; font-size:.94rem }
+th,td { padding:12px; border-bottom:1px solid var(--line); vertical-align:top }
+th { background:var(--soft) }
+section:target,article:target { outline:2px solid var(--accent); outline-offset:4px }
+#findings .head { padding-top:6px }
+article { margin-top:18px }
+article .head { padding-top:0; gap:10px }
+.tags { font-size:.85rem; font-weight:600; gap:10px }
+.tag,.tags span { padding:4px 10px; background:var(--soft); border-radius:var(--r) }
+article .meta { margin-bottom:18px }
+.wide { grid-column:1/-1 }
+.evidence { font: .9rem/1.7 'IBM Plex Mono',Menlo,monospace; background:var(--soft); padding:15px; border-radius:var(--r); white-space:pre-wrap }
+.fix { border-inline-start:3px solid var(--accent); padding-left:14px }
+.dimension { padding:24px 0; border-top:1px solid var(--line) }
+.dimension:first-of-type { border:0; padding-top:0 }
+.dimension p { margin:8px 0 }
+.dimension .meta { margin-top:6px }
+#fix-order { grid-column:span 7 }
+#quick-wins { grid-column:span 5 }
+footer { margin-top:30px; padding-top:18px; border-top:1px solid var(--line) }
+footer a { display:inline-block; margin-top:10px }
+/* Aurora */
+:where([data-layout="aurora"]) .hero { color:#fff; --meter:#8bfde6; border:0; background:radial-gradient(ellipse 40% 115% at 94% -30%,#4fbfc5,transparent),radial-gradient(ellipse 45% 95% at 68% 110%,#8653df,transparent),linear-gradient(110deg,#191c44,#363286 62%,#175973) }
+:where([data-layout="aurora"]) .hero::before { content:''; position:absolute; inset:0; z-index:-1; background:repeating-radial-gradient(ellipse 58% 130% at 106% 167%, transparent 0 9px,#c5e7ff48 10px,transparent 11px); mask-image:linear-gradient(110deg,transparent 34%,black 70%) }
+:where([data-layout="aurora"]) .dial { background:#101436aa; border-radius:50% }
+:where([data-layout="aurora"]) .panel { box-shadow:0 6px 26px #15225a08 }
+:where([data-layout="aurora"]) button, :where([data-layout="aurora"]) select, :where([data-layout="aurora"]) input, :where([data-layout="aurora"]) .tags span { border-radius:10px }
+
+/* Classic */
+:where([data-layout="classic"]) .hero { color:#fff; background:linear-gradient(110deg,#102941 50%,#164d74); --meter:#8dd0fa; border:0 }
+:where([data-layout="classic"]) .hero::before { content:''; position:absolute; right:-5%; height:200%; width:44%; transform:rotate(28deg); background:repeating-linear-gradient(to right,#7cd3ff12 0 42px,transparent 42px 68px); z-index:-1 }
+@media screen and (min-width:901px) {
+  :where([data-layout="classic"]) .wrap { max-width:1320px }
+  :where([data-layout="classic"]) #executive-summary { grid-column:span 8; padding:32px }
+  :where([data-layout="classic"]) #statistics { grid-column:span 4 }
+  :where([data-layout="classic"]) .overall { width:144px }
+  :where([data-layout="classic"]) .stats { grid-template-columns:repeat(3,1fr); row-gap:22px }
+  :where([data-layout="classic"]) [data-stat] { padding-inline:10px }
+  :where([data-layout="classic"]) [data-stat]:nth-child(4) { padding-left:0; border:0 }
+  :where([data-layout="classic"]) h1 { font-size:clamp(2.3rem,3.6vw,3.5rem) }
+}
+
+/* Obsidian */
+:where([data-layout="obsidian"]) .hero { background-color:var(--surface); background-image:radial-gradient(var(--line) 1px, transparent 1px); background-size:15px 15px; border-top:2px solid var(--accent) }
+:where([data-layout="obsidian"]) .hero .meta, :where([data-layout="obsidian"]) .mono, :where([data-layout="obsidian"]) .grade, :where([data-layout="obsidian"]) nav, :where([data-layout="obsidian"]) .stats b, :where([data-layout="obsidian"]) h1 { font-family:'IBM Plex Mono',Menlo,monospace }
+:where([data-layout="obsidian"]) .hero h1 { color:var(--accent) }
+:where([data-layout="obsidian"]) .dial::before { mask:radial-gradient(closest-side,transparent 80%,black 81%),repeating-conic-gradient(black 0 4deg,transparent 4deg 6deg); mask-composite:intersect }
+:where([data-layout="obsidian"]) .track::after { content:''; display:block; position:relative; top:-100%; height:100%; background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),var(--surface) calc(10% - 2px) 10%) }
+@media screen and (min-width:901px) {
+  :where([data-layout="obsidian"]) #statistics { grid-column:span 4; grid-row:span 2 }
+  :where([data-layout="obsidian"]) #top-risks, :where([data-layout="obsidian"]) #score-dashboard { grid-column:span 8 }
+  :where([data-layout="obsidian"]) .stats { grid-template-columns:1fr; gap:15px }
+  :where([data-layout="obsidian"]) [data-stat] { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; border:0; border-bottom:1px solid var(--line); padding:14px 0 }
+  :where([data-layout="obsidian"]) #statistics .head { flex-direction:column; align-items:start }
+}
+
+/* Swiss */
+:where([data-layout="swiss"]) .wrap { max-width:1110px }
+:where([data-layout="swiss"]) .mark { transform:none }
+:where([data-layout="swiss"]) .mast { border-bottom:4px solid var(--ink) }
+:where([data-layout="swiss"]) .hero { padding:18px 0; border:0 }
+:where([data-layout="swiss"]) h1 { font:normal clamp(3rem,7.8vw,6.2rem)/1.04 'Instrument Serif',Georgia,'Songti SC',serif }
+:where([data-layout="swiss"]) h2 { font-size:1.4rem }
+:where([data-layout="swiss"]) .overall { background:var(--accent); color:var(--on); padding:22px }
+:where([data-layout="swiss"]) .dial { aspect-ratio:auto }
+:where([data-layout="swiss"]) .dial::before { display:none }
+:where([data-layout="swiss"]) .panel, :where([data-layout="swiss"]) article { border:0; border-top:2px solid var(--ink); padding:20px 0 }
+:where([data-layout="swiss"]) article { border-top-color:var(--tone) }
+:where([data-layout="swiss"]) #statistics { border-block:1px solid var(--ink) }
+:where([data-layout="swiss"]) .spectrum i, :where([data-layout="swiss"]) .track i, :where([data-layout="swiss"]) .track { border-radius:0 }
+@media screen and (max-width:660px) { :where([data-layout="swiss"]) .wrap .hero { padding-inline:0 } :where([data-layout="swiss"]) .overall { padding:12px } }
+
+/* Atlas */
+:where([data-layout="atlas"]) .hero { color:#fff; background:#124737; --meter:#d9ef99; border-color:transparent }
+:where([data-layout="atlas"]) .hero::after { content:''; position:absolute; z-index:-1; width:58%; height:170%; right:-11%; top:-35%; transform:rotate(-29deg); background:repeating-radial-gradient(ellipse at center,transparent 0 12px,#cdfbaf43 13px,transparent 14px) }
+:where([data-layout="atlas"]) .dial { background:#104334; border-radius:50% }
+@media screen and (min-width:901px) {
+  :where([data-layout="atlas"]) .wrap { max-width:1440px; display:grid; grid-template-columns:200px 1fr; gap:0 28px }
+  :where([data-layout="atlas"]) .mast { grid-column:1/-1 }
+  :where([data-layout="atlas"]) nav { position:sticky; top:90px; flex-direction:column; flex-wrap:nowrap; max-height:calc(100vh - 110px); overflow:auto; align-self:start; border:0; padding-top:0 }
+  :where([data-layout="atlas"]) nav>* { flex:none }
+  :where([data-layout="atlas"]) nav a { padding:8px 12px; border-radius:8px }
+  :where([data-layout="atlas"]) nav a[aria-current] { background:var(--soft); box-shadow:none }
+  :where([data-layout="atlas"]) main { margin-top:0 }
+  :where([data-layout="atlas"]) footer { grid-column:2 }
+}
+
+/* Brief */
+:where([data-layout="brief"]) .wrap { max-width:920px }
+:where([data-layout="brief"]) main { gap:14px }
+:where([data-layout="brief"]) nav { font-size:.87rem; padding:8px 0; gap:4px 14px }
+:where([data-layout="brief"]) .hero, :where([data-layout="brief"]) .panel, :where([data-layout="brief"]) article { padding:16px 0; border:0; border-radius:0; border-bottom:1px solid var(--line) }
+:where([data-layout="brief"]) h1 { font-size:2.35rem; margin:8px 0 }
+:where([data-layout="brief"]) .hero p { font-size:1rem }
+:where([data-layout="brief"]) .hero .scope { margin-top:10px }
+:where([data-layout="brief"]) .overall { width:120px; color:var(--accent) }
+:where([data-layout="brief"]) .dial { aspect-ratio:auto }
+:where([data-layout="brief"]) .dial b { font-size:2.55rem }
+:where([data-layout="brief"]) .dial::before, :where([data-layout="brief"]) .spectrum { display:none }
+:where([data-layout="brief"]) #top-risks, :where([data-layout="brief"]) #score-dashboard, :where([data-layout="brief"]) #fix-order, :where([data-layout="brief"]) #quick-wins { grid-column:1/-1 }
+:where([data-layout="brief"]) .score { grid-template-columns:1fr 1fr auto auto 3fr; margin:6px 0 }
+:where([data-layout="brief"]) .score small { grid-column:auto }
+:where([data-layout="brief"]) article .meta, :where([data-layout="brief"]) .head h2, :where([data-layout="brief"]) h2 { margin-bottom:10px }
+:where([data-layout="brief"]) .details { gap:12px }
+:where([data-layout="brief"]) .evidence { padding:10px }
+@media screen and (max-width:660px) { :where([data-layout="brief"]) .score { grid-template-columns:1fr 1fr auto auto } :where([data-layout="brief"]) .score small { grid-column:1/-1 } :where([data-layout="brief"]) .wrap .hero { padding-inline:0 } }
+@media screen and (max-width:900px) {
+  #top-risks,#score-dashboard,#fix-order,#quick-wins { grid-column:1/-1 }
+  .wrap { padding-inline:18px; display:block }
+  .wrap nav { flex-direction:row; flex-wrap:nowrap; width:100%; height:auto; position:static; padding:12px 0; gap:4px 16px; background:none; border:0; border-block:1px solid var(--line); border-radius:0; margin:0 }
+  .wrap nav a { padding:6px 0; color:var(--ink) }
+  #project-map dl { grid-template-columns:1fr }
+  main { gap:16px; margin-top:16px }
+}
+@media screen and (max-width:660px) {
+  .wrap .hero { display:flex; flex-direction:column; align-items:start; gap:14px; padding:22px }
+  .hero .overall { display:flex; align-items:center; gap:12px; width:100%; text-align:left }
+  .overall .dial { width:96px; margin:0; text-align:center }
+  .dial b { font-size:2rem }
+  .grade { font-size:.86rem }
+  .overall>div:last-child { margin:0 }
+  .wrap h1 { font-size:2.25rem }
+  .stats { grid-template-columns:repeat(3,1fr); row-gap:18px }
+  [data-stat]:nth-child(4) { padding-left:0; border:0 }
+  [data-stat] b { font-size:1.7rem }
+  .details { grid-template-columns:1fr }
+  #findings .tools>* { flex:1 1 130px }
+  #findings .tools input { flex-basis:100% }
+  .table table { min-width:540px }
+  .mast { padding:16px 0 }
+}
+@media print {
+  @page { margin:14mm }
+  html { font-size:10pt }
+  body * { color:black!important; background:white!important; box-shadow:none!important; outline:none!important }
+  .mast,.tools,nav,footer a,.spectrum,.dial::before,.hero::before,.hero::after,output,#empty { display:none!important }
+  .wrap,main { display:block!important; margin:0; padding:0 }
+  article[hidden] { display:block!important }
+  .hero,.panel,article,article[hidden] { margin:10pt 0; padding:10pt; border:1px solid #bbb }
+  html,body { background:white!important }
+  .hero { display:flex; padding:12pt }
+  .overall { width:125px }
+  h1 { font-size:25pt }
+  .dial { aspect-ratio:auto }
+  .dial b { font-size:25pt }
+  .table { overflow:visible }
+  article,.dimension,.score,tr,dl>div { break-inside:avoid }
+  h2,h3 { break-after:avoid }
+}
 </style>
 </head>
 <body>
-<!-- Replace all placeholders, localize visible labels, and escape evidence text as HTML.
-     Repeat dimension and finding blocks for actual data; remove unused sample blocks.
-     Preserve section IDs, data-finding, data-field, and data-stat attributes. -->
-<nav class="sidebar" aria-label="[[NAV_LABEL]]">
-  <div class="sidebar-header"><h1>[[PROJECT]]</h1><div class="sub">[[MODES]] · [[DATE]]</div></div>
-  <div class="sidebar-nav">
-    <a href="#executive-summary">[[EXECUTIVE_SUMMARY_LABEL]]</a>
-    <a href="#score-dashboard">[[SCORES_LABEL]]</a>
-    <a href="#project-map">[[PROJECT_MAP_LABEL]]</a>
-    <a href="#coverage">[[COVERAGE_LABEL]]</a>
-    <a href="#statistics">[[STATISTICS_LABEL]]</a>
-    <a href="#top-risks">[[TOP_RISKS_LABEL]]</a>
-    <a href="#findings">[[FINDINGS_LABEL]]</a>
-    <!-- Add a link for each selected dimension and the optional principles section. -->
-    [[DIMENSION_NAV_LINKS]]
-    <a href="#fix-order">[[FIX_ORDER_LABEL]]</a>
-    <a href="#quick-wins">[[QUICK_WINS_LABEL]]</a>
+<div class="wrap" id="top">
+<header class="mast">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>[[REPORT_TITLE]]</div>
+  <div class="tools" hidden>
+    <select id="layout" aria-label="[[THEME_LABEL]]">
+      <!-- each themes --><option value="[[key]]" data-default="[[mode]]">[[title]]</option><!-- end themes -->
+    </select>
+    <button id="switch" type="button" data-light="[[LIGHT_LABEL]]" data-dark="[[SWITCH_LABEL]]">[[SWITCH_LABEL]]</button>
+    <button type="button" class="print">[[PRINT_LABEL]]</button>
   </div>
-  <div class="sidebar-footer">[[REVIEWER]]</div>
+</header>
+<nav aria-label="[[NAV_LABEL]]">
+  <input id="directory" type="search" aria-label="[[SEARCH_SECTIONS_LABEL]]" placeholder="[[SEARCH_SECTIONS_LABEL]]" hidden>
+  <a href="#executive-summary">[[EXECUTIVE_SUMMARY_LABEL]]</a>
+  <a href="#statistics">[[STATISTICS_LABEL]]</a>
+  <a href="#top-risks">[[TOP_RISKS_LABEL]]</a>
+  <a href="#score-dashboard">[[SCORES_LABEL]]</a>
+  <a href="#findings">[[FINDINGS_LABEL]]</a>
+  <a href="#fix-order">[[FIX_ORDER_LABEL]]</a>
+  <a href="#quick-wins">[[QUICK_WINS_LABEL]]</a>
+  <a href="#project-map">[[PROJECT_MAP_LABEL]]</a>
+  <a href="#coverage">[[COVERAGE_LABEL]]</a>
+  <!-- each dimensions --><a class="dimension-link" href="#[[id]]">[[label]]</a><!-- end dimensions -->
 </nav>
-<main class="main">
-  <header class="page-header">
-    <h2>[[REPORT_TITLE]]</h2>
-    <div class="meta"><span>[[DATE]]</span><span>[[RESOLVED_SCOPE]]</span></div>
-  </header>
-
-  <h3 class="section-title" id="executive-summary">[[EXECUTIVE_SUMMARY_LABEL]]</h3>
-  <div class="card"><div class="card-body">[[SUMMARY_WITH_RISKS_AND_LIMITS]]</div></div>
-
-  <h3 class="section-title" id="score-dashboard">[[SCORES_LABEL]]</h3>
-  <div class="card"><div class="card-body"><div class="score-grid">
-    <!-- Repeat per relevant score dimension. For full, include all seven rows.
-         Not assessed rows have an explanation instead of a numeric bar. -->
-    <div class="score-item">
-      <div class="label">[[SCORE_DIMENSION]]</div>
-      <div class="bar-row"><div class="bar-track"><div class="bar-fill [[GRADE_CLASS]]" style="width:[[SCORE_PERCENT]]%"></div></div><span class="value">[[SCORE]]</span><span class="grade">[[GRADE]]</span></div>
-      <div class="small">[[JUSTIFICATION_AND_COVERAGE]]</div>
-    </div>
-    <div class="score-item overall-row">
-      <div class="label">[[OVERALL_LABEL]]</div>
-      <div class="value">[[OVERALL_OR_NOT_ASSESSED]] <span class="grade">[[OVERALL_GRADE_OR_NOT_ASSESSED]]</span></div>
-      <div class="small">[[AGGREGATION_POLICY]]</div>
-    </div>
-  </div></div></div>
-
-  <h3 class="section-title" id="project-map">[[PROJECT_MAP_LABEL]]</h3>
-  <div class="card"><div class="card-body">
-    <p>[[STRUCTURE_AND_CRITICAL_FLOWS]]</p>
-    <p>[[COMMANDS_AND_OUTCOMES]]</p>
-    <p>[[EXCLUSIONS_AND_LIMITS]]</p>
-  </div></div>
-
-  <h3 class="section-title" id="coverage">[[COVERAGE_LABEL]]</h3>
-  <div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>[[DIMENSION_LABEL]]</th><th>[[COVERAGE_LABEL]]</th><th>[[EVIDENCE_LABEL]]</th><th>[[LIMITS_LABEL]]</th></tr></thead>
-    <tbody><!-- Repeat one row per selected dimension, including Not assessed. -->
-      <tr><td>[[DIMENSION_ID]]</td><td>[[COVERAGE]]</td><td>[[EVIDENCE_INSPECTED]]</td><td>[[LIMITS]]</td></tr>
-    </tbody>
-  </table></div></div>
-
-  <h3 class="section-title" id="statistics">[[STATISTICS_LABEL]]</h3>
-  <div class="stats-row">
-    <div class="stat-card" data-stat="Total" data-count="[[TOTAL_COUNT]]" data-confirmed="[[TOTAL_CONFIRMED]]" data-suspected="[[TOTAL_SUSPECTED]]"><div class="num">[[TOTAL_COUNT]]</div><div class="desc">[[TOTAL_LABEL]]</div></div>
-    <div class="stat-card" data-stat="Critical" data-count="[[CRITICAL_COUNT]]" data-confirmed="[[CRITICAL_CONFIRMED]]" data-suspected="[[CRITICAL_SUSPECTED]]"><div class="num">[[CRITICAL_COUNT]]</div><div class="desc">[[CRITICAL_LABEL]]</div></div>
-    <div class="stat-card" data-stat="High" data-count="[[HIGH_COUNT]]" data-confirmed="[[HIGH_CONFIRMED]]" data-suspected="[[HIGH_SUSPECTED]]"><div class="num">[[HIGH_COUNT]]</div><div class="desc">[[HIGH_LABEL]]</div></div>
-    <div class="stat-card" data-stat="Medium" data-count="[[MEDIUM_COUNT]]" data-confirmed="[[MEDIUM_CONFIRMED]]" data-suspected="[[MEDIUM_SUSPECTED]]"><div class="num">[[MEDIUM_COUNT]]</div><div class="desc">[[MEDIUM_LABEL]]</div></div>
-    <div class="stat-card" data-stat="Low" data-count="[[LOW_COUNT]]" data-confirmed="[[LOW_CONFIRMED]]" data-suspected="[[LOW_SUSPECTED]]"><div class="num">[[LOW_COUNT]]</div><div class="desc">[[LOW_LABEL]]</div></div>
-    <div class="stat-card" data-stat="Info" data-count="[[INFO_COUNT]]" data-confirmed="[[INFO_CONFIRMED]]" data-suspected="[[INFO_SUSPECTED]]"><div class="num">[[INFO_COUNT]]</div><div class="desc">[[INFO_LABEL]]</div></div>
+<main>
+<section id="executive-summary" class="hero" aria-label="[[EXECUTIVE_SUMMARY_LABEL]]">
+  <div class="copy">
+    <div class="meta"><span>[[DATE]]</span><span>[[MODES]]</span><span>[[REVIEWER]]</span></div>
+    <h1>[[PROJECT]]</h1>
+    <p>[[summary]]</p>
+    <p class="scope mono">[[scope]]</p>
   </div>
-
-  <h3 class="section-title" id="top-risks">[[TOP_RISKS_LABEL]]</h3>
-  <div class="card"><div class="card-body">[[RANKED_RISKS_WITH_FINDING_LINKS_OR_NONE]]</div></div>
-
-  <h3 class="section-title" id="findings">[[FINDINGS_LABEL]]</h3>
-  <!-- Repeat only for actual findings. With zero findings, replace the whole block with an explanation. -->
-  <article class="finding severity-[[SEVERITY_CLASS]]" data-finding="[[FINDING_ID]]" id="finding-[[FINDING_ID]]">
-    <div class="finding-header">
-      <h4>[[FINDING_TITLE]]</h4>
-      <span class="badge badge-[[SEVERITY_CLASS]]" data-field="severity">[[SEVERITY]]</span>
-      <span class="badge" data-field="status">[[STATUS]]</span>
+  <div class="overall">
+    <div class="dial"><b>[[overall]]</b><span class="grade">[[grade]]</span></div>
+    <div>[[OVERALL_LABEL]]</div>
+  </div>
+</section>
+<section id="statistics" class="panel">
+  <div class="head">
+    <h2>[[STATISTICS_LABEL]]</h2>
+    <div class="meta"><span>[[CONFIRMED_LABEL]] <b>[[TOTAL_CONFIRMED]]</b></span><span>[[SUSPECTED_LABEL]] <b>[[TOTAL_SUSPECTED]]</b></span></div>
+  </div>
+  <div class="stats">
+    <div data-stat="Total" data-count="[[TOTAL_COUNT]]" data-confirmed="[[TOTAL_CONFIRMED]]" data-suspected="[[TOTAL_SUSPECTED]]">
+      <b>[[TOTAL_COUNT]]</b><span>[[TOTAL_LABEL]]</span>
     </div>
-    <div class="finding-meta">
-      <span>[[CATEGORY_LABEL]]: <span data-field="category">[[CATEGORY]]</span></span>
-      <span>[[CONFIDENCE_LABEL]]: <span data-field="confidence">[[CONFIDENCE]]</span></span>
-      <span>[[AFFECTED_AREA_LABEL]]: <span data-field="affectedArea">[[AFFECTED_AREA]]</span></span>
+    <div data-stat="Critical" data-count="[[CRITICAL_COUNT]]" data-confirmed="[[CRITICAL_CONFIRMED]]" data-suspected="[[CRITICAL_SUSPECTED]]">
+      <b>[[CRITICAL_COUNT]]</b><span>[[CRITICAL_LABEL]]</span>
     </div>
-    <div class="problem"><strong>[[PROBLEM_LABEL]]</strong><p data-field="problem">[[PROBLEM]]</p></div>
-    <div class="evidence" data-field="evidence">[[ESCAPED_FILE_LOCATION_FUNCTION_AND_BEHAVIOR]]</div>
-    <p>[[IMPACT_LABEL]]: <span data-field="userVisibleImpact">[[IMPACT]]</span></p>
-    <p>[[SCENARIO_LABEL]]: <span data-field="failureScenario">[[FAILURE_SCENARIO]]</span></p>
-    <div class="fix-box"><div class="fix-label">[[MINIMAL_FIX_LABEL]]</div><div data-field="minimalFix">[[MINIMAL_FIX]]</div></div>
-    <p>[[VERIFICATION_LABEL]]: <span data-field="regressionTestSuggestion">[[REGRESSION_VERIFICATION]]</span></p>
-    <p>[[EFFORT_LABEL]]: <span data-field="estimatedEffort">[[ESTIMATED_EFFORT]]</span></p>
-    <!-- Optional long-term fix and specialized evidence belong after the common fields. -->
+    <div data-stat="High" data-count="[[HIGH_COUNT]]" data-confirmed="[[HIGH_CONFIRMED]]" data-suspected="[[HIGH_SUSPECTED]]">
+      <b>[[HIGH_COUNT]]</b><span>[[HIGH_LABEL]]</span>
+    </div>
+    <div data-stat="Medium" data-count="[[MEDIUM_COUNT]]" data-confirmed="[[MEDIUM_CONFIRMED]]" data-suspected="[[MEDIUM_SUSPECTED]]">
+      <b>[[MEDIUM_COUNT]]</b><span>[[MEDIUM_LABEL]]</span>
+    </div>
+    <div data-stat="Low" data-count="[[LOW_COUNT]]" data-confirmed="[[LOW_CONFIRMED]]" data-suspected="[[LOW_SUSPECTED]]">
+      <b>[[LOW_COUNT]]</b><span>[[LOW_LABEL]]</span>
+    </div>
+    <div data-stat="Info" data-count="[[INFO_COUNT]]" data-confirmed="[[INFO_CONFIRMED]]" data-suspected="[[INFO_SUSPECTED]]">
+      <b>[[INFO_COUNT]]</b><span>[[INFO_LABEL]]</span>
+    </div>
+  </div>
+  <div class="spectrum" aria-hidden="true"></div>
+</section>
+<section id="top-risks" class="panel">
+  <h2>[[TOP_RISKS_LABEL]]</h2>
+  <ol><!-- each risks -->
+    <li><a href="#finding-[[anchor]]">[[findingId]]　[[title]]</a><p>[[severity]] · [[summary]]</p></li>
+  <!-- end risks --></ol>
+  [[EMPTY_RISKS]]
+</section>
+<section id="score-dashboard" class="panel">
+  <h2>[[SCORES_LABEL]]</h2>
+  <!-- each scores -->
+  <div class="score" data-grade="[[GRADE]]">
+    <strong>[[SCORE_DIMENSION]]</strong>
+    <div class="track" aria-hidden="true"><i style="width:[[SCORE_PERCENT]]%"></i></div>
+    <b>[[SCORE]]</b><span class="grade">[[GRADE]]</span>
+    <small>[[JUSTIFICATION_AND_COVERAGE]]</small>
+  </div>
+  <!-- end scores -->
+  <small>[[AGGREGATION_POLICY]]</small>
+</section>
+<section id="findings">
+  <div class="head"><h2>[[FINDINGS_LABEL]]</h2><output aria-live="polite"></output></div>
+  <div class="tools" hidden>
+    <input type="search" placeholder="[[SEARCH_LABEL]]" aria-label="[[SEARCH_LABEL]]">
+    <select id="severity-filter" aria-label="[[SEVERITY_LABEL]]">
+      <option value="">[[ALL_SEVERITIES_LABEL]]</option>
+      <option value="Critical">[[CRITICAL_LABEL]]</option>
+      <option value="High">[[HIGH_LABEL]]</option>
+      <option value="Medium">[[MEDIUM_LABEL]]</option>
+      <option value="Low">[[LOW_LABEL]]</option>
+      <option value="Info">[[INFO_LABEL]]</option>
+    </select>
+    <select id="status-filter" aria-label="[[STATUS_LABEL]]">
+      <option value="">[[ALL_STATUSES_LABEL]]</option>
+      <option value="Confirmed">[[CONFIRMED_LABEL]]</option>
+      <option value="Suspected">[[SUSPECTED_LABEL]]</option>
+    </select>
+    <button type="button" id="clear">[[RESET_LABEL]]</button>
+  </div>
+  <p id="empty" hidden>[[NO_MATCHES_LABEL]]</p>
+  [[EMPTY_FINDINGS]]
+  <!-- each findings -->
+  <article class="[[SEVERITY_CLASS]]" id="finding-[[anchor]]" data-finding="[[id]]">
+    <div class="head">
+      <h3><a class="mono" href="#finding-[[anchor]]">[[id]]</a>　[[title]]</h3>
+      <div class="tags"><span class="tag" data-field="severity">[[severity]]</span><span data-field="status">[[status]]</span></div>
+    </div>
+    <div class="meta">
+      <span>[[CATEGORY_LABEL]]　<b data-field="category">[[category]]</b></span>
+      <span>[[AFFECTED_AREA_LABEL]]　<b data-field="affectedArea">[[affectedArea]]</b></span>
+      <span>[[CONFIDENCE_LABEL]]　<b data-field="confidence">[[confidence]]</b></span>
+      <span>[[EFFORT_LABEL]]　<b data-field="estimatedEffort">[[estimatedEffort]]</b></span>
+    </div>
+    <dl class="details">
+      <div class="wide"><dt>[[PROBLEM_LABEL]]</dt><dd data-field="problem">[[problem]]</dd></div>
+      <div class="wide"><dt>[[EVIDENCE_LABEL]]</dt><dd class="evidence" data-field="evidence">[[location]]</dd></div>
+      <div><dt>[[SCENARIO_LABEL]]</dt><dd data-field="failureScenario">[[failureScenario]]</dd></div>
+      <div><dt>[[IMPACT_LABEL]]</dt><dd data-field="userVisibleImpact">[[userVisibleImpact]]</dd></div>
+      <div class="fix"><dt>[[MINIMAL_FIX_LABEL]]</dt><dd data-field="minimalFix">[[minimalFix]]</dd></div>
+      <div><dt>[[VERIFICATION_LABEL]]</dt><dd data-field="regressionTestSuggestion">[[regressionTestSuggestion]]</dd></div>
+      <!-- each extras --><div><dt>[[label]]</dt><dd>[[text]]</dd></div><!-- end extras -->
+    </dl>
   </article>
-
-  <!-- Repeat this dimension block per selected mode. Replace the ID with its canonical mode token. -->
-  <h3 class="section-title" id="[[DIMENSION_ID]]">[[DIMENSION_LABEL]]</h3>
-  <div class="card">
-    <div class="card-header">[[COVERAGE_AND_LIMITS]]</div>
-    <div class="card-body">
-      <p>[[DIMENSION_ANALYSIS_OR_NOT_ASSESSED_REASON]]</p>
-      [[FINDINGS_TABLE_WITH_IDS_OR_NO_FINDINGS_EXPLANATION]]
-      <div class="check-list">[[VERIFIED_CHECKS_WITH_EVIDENCE_OR_NONE]]</div>
-    </div>
+  <!-- end findings -->
+</section>
+<section id="fix-order" class="panel">
+  <h2>[[FIX_ORDER_LABEL]]</h2>
+  <ol><!-- each fixes -->
+    <li value="[[priority]]"><a href="#finding-[[anchor]]">[[findingId]]　[[title]]</a><p>[[reason]]</p></li>
+  <!-- end fixes --></ol>
+  [[EMPTY_FIXES]]
+</section>
+<section id="quick-wins" class="panel">
+  <h2>[[QUICK_WINS_LABEL]]</h2>
+  <ul><!-- each wins -->
+    <li><a href="#finding-[[anchor]]">[[findingId]]　[[title]]</a><p>[[effort]] · [[impact]]</p></li>
+  <!-- end wins --></ul>
+  [[EMPTY_WINS]]
+</section>
+<section id="project-map" class="panel">
+  <h2>[[PROJECT_MAP_LABEL]]</h2>
+  <dl>
+    <div><dt>[[FLOW_LABEL]]</dt><dd>[[structure]]</dd></div>
+    <div><dt>[[COMPONENTS_LABEL]]</dt><dd>[[components]]</dd></div>
+    <div><dt>[[RISK_AREAS_LABEL]]</dt><dd>[[riskAreas]]</dd></div>
+  </dl>
+</section>
+<section id="coverage" class="panel">
+  <h2>[[COVERAGE_LABEL]]</h2>
+  <div class="table" tabindex="0" role="region" aria-label="[[COVERAGE_LABEL]]">
+    <table>
+      <thead><tr><th>[[DIMENSION_HEADING]]</th><th>[[COVERAGE_LEVEL_LABEL]]</th><th>[[EVIDENCE_LABEL]]</th><th>[[EXCLUSIONS]]</th></tr></thead>
+      <tbody>
+        <!-- each coverage --><tr><td><a href="#[[id]]">[[label]]</a></td><td>[[coverage]]</td><td>[[evidenceInspected]]</td><td>[[exclusions]]</td></tr><!-- end coverage -->
+      </tbody>
+    </table>
   </div>
-
-  <!-- Optional principles section: reference root finding IDs and explain concrete risks. -->
-  [[PRINCIPLES_SECTION_IF_APPLICABLE]]
-
-  <h3 class="section-title" id="fix-order">[[FIX_ORDER_LABEL]]</h3>
-  <div class="card"><div class="card-body">[[PRIORITIZED_FIXES_WITH_FINDING_LINKS_OR_NONE]]</div></div>
-
-  <h3 class="section-title" id="quick-wins">[[QUICK_WINS_LABEL]]</h3>
-  <div class="win-grid">[[QUICK_WIN_CARDS_WITH_FINDING_LINKS_OR_NONE]]</div>
-  <footer class="small">[[VALIDATION_AND_COVERAGE_LIMITS]]</footer>
+</section>
+<div class="panel">
+  <!-- each dimensions -->
+  <section class="dimension" id="[[id]]">
+    <h2>[[label]]</h2>
+    <div class="meta">[[limits]]</div>
+    <p>[[summary]]</p>
+    <!-- each references --><p><a href="#finding-[[anchor]]">[[id]]　[[title]]</a> · [[severity]] · [[status]]</p><!-- end references -->
+    <!-- each checks --><div>[[check]]</div><!-- end checks -->
+  </section>
+  <!-- end dimensions -->
+</div>
+<!-- each principles --><section class="panel"><h2>[[label]]</h2><p>[[text]]</p></section><!-- end principles -->
 </main>
+<footer>[[footer]]<br><a href="#top">[[BACK_LABEL]] ↑</a></footer>
+</div>
 <script>
-  const navLinks = Array.from(document.querySelectorAll('.sidebar-nav a'));
-  const sections = navLinks.map(a => document.getElementById(a.hash.slice(1))).filter(Boolean);
-  const observer = new IntersectionObserver(entries => {
-    const active = entries.find(entry => entry.isIntersecting);
-    if (active) navLinks.forEach(a => a.classList.toggle('active', a.hash === '#' + active.target.id));
-  }, {rootMargin: '-10% 0px -60% 0px'});
-  sections.forEach(section => observer.observe(section));
-  navLinks.forEach(a => a.addEventListener('click', event => {
-    const target = document.getElementById(a.hash.slice(1));
-    if (target) { event.preventDefault(); target.scrollIntoView({behavior: 'smooth', block: 'start'}); }
-  }));
+'use strict';
+const root = document.documentElement;
+const toggle = document.querySelector('#switch');
+const layout = document.querySelector('#layout');
+const requested = new URLSearchParams(location.search).get('theme');
+const initial = Array.from(layout.options).find(option => option.value === requested);
+layout.value = initial?.value || root.dataset.layout;
+let manualMode = false;
+function setMode(mode) {
+  root.dataset.theme = mode;
+  toggle.textContent = mode === 'dark' ? toggle.dataset.light : toggle.dataset.dark;
+}
+function applyLayout() {
+  root.dataset.layout = layout.value;
+  if (!manualMode) setMode(layout.selectedOptions[0].dataset.default);
+}
+applyLayout();
+toggle.addEventListener('click', () => {
+  manualMode = true;
+  setMode(root.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+layout.addEventListener('change', () => {
+  // Anchor the paragraph or card being read across changes in column width.
+  const edge = Math.max(0, document.querySelector('.mast').getBoundingClientRect().bottom) + 16;
+  const blocks = document.querySelectorAll('main h2, main h3, main li, main dd, .dimension p, tbody tr, .score');
+  const anchor = window.scrollY > 0 && Array.from(blocks).find(block => {
+    const box = block.getBoundingClientRect();
+    return box.bottom > edge && box.top < innerHeight;
+  });
+  const offset = anchor && anchor.getBoundingClientRect().top;
+  applyLayout();
+  if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - offset);
+  highlight();
+});
+document.querySelector('.print').addEventListener('click', () => window.print());
+document.querySelector('.mast .tools').hidden = false;
+const dial = document.querySelector('.dial');
+const score = Number(dial.querySelector('b').textContent.trim() || NaN);
+if (score >= 0 && score <= 10) dial.style.setProperty('--fill', `${score * 10}%`);
+else dial.classList.add('unrated');
+for (const row of document.querySelectorAll('[data-stat]:not([data-stat="Total"])')) {
+  if (+row.dataset.count > 0) {
+    const segment = document.createElement('i');
+    segment.style.background = getComputedStyle(row).getPropertyValue('--tone');
+    segment.style.flex = row.dataset.count;
+    document.querySelector('.spectrum').append(segment);
+  }
+}
+const cards = Array.from(document.querySelectorAll('[data-finding]'));
+const search = document.querySelector('#findings input[type=search]');
+const severity = document.querySelector('#severity-filter');
+const statusFilter = document.querySelector('#status-filter');
+function filterCards() {
+  const term = search.value.trim().toLowerCase();
+  let count = 0;
+  for (const card of cards) {
+    const field = key => card.querySelector(`[data-field="${key}"]`).textContent.trim();
+    card.hidden = (severity.value && field('severity') !== severity.value) ||
+      (statusFilter.value && field('status') !== statusFilter.value) ||
+      !card.textContent.toLowerCase().includes(term);
+    if (!card.hidden) count++;
+  }
+  document.querySelector('output').textContent = `${count} / ${cards.length}`;
+  document.querySelector('#empty').hidden = count > 0 || !cards.length;
+}
+function clearFilters() {
+  search.value = severity.value = statusFilter.value = '';
+  filterCards();
+}
+if (cards.length) {
+  document.querySelector('#findings .tools').hidden = false;
+  search.addEventListener('input', filterCards);
+  severity.addEventListener('change', filterCards);
+  statusFilter.addEventListener('change', filterCards);
+  document.querySelector('#clear').addEventListener('click', clearFilters);
+  filterCards();
+}
+function reveal(hash) {
+  const card = document.getElementById(hash.slice(1));
+  if (card?.matches('[data-finding][hidden]')) clearFilters();
+}
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#finding-"]');
+  if (link) reveal(link.hash);
+});
+window.addEventListener('hashchange', () => {
+  reveal(location.hash);
+  if (location.hash.startsWith('#finding-')) document.querySelector('article:target')?.scrollIntoView();
+});
+const links = Array.from(document.querySelectorAll('nav a'));
+const directory = document.querySelector('#directory');
+if (directory) {
+  directory.hidden = false;
+  directory.addEventListener('keydown', event => {
+    if (event.key === 'Enter') links.find(link => !link.hidden)?.click();
+  });
+  directory.addEventListener('input', () => {
+    const query = directory.value.trim().toLowerCase();
+    directory.closest('nav').classList.toggle('searching', Boolean(query));
+    for (const link of links) link.hidden = !link.textContent.toLowerCase().includes(query);
+  });
+}
+function highlight() {
+  const target = links.find(link => link.hash === location.hash);
+  const current = links.filter(link => link.offsetWidth && document.getElementById(link.hash.slice(1))?.getBoundingClientRect().top <= 90);
+  const active = target && current.includes(target) && document.getElementById(target.hash.slice(1)).getBoundingClientRect().bottom > 0
+    ? target : current.pop() || links[0];
+  for (const link of links) {
+    if (link === active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+highlight();
+window.addEventListener('hashchange', highlight);
+window.addEventListener('scroll', highlight, {passive:true});
 </script>
 </body>
 </html>

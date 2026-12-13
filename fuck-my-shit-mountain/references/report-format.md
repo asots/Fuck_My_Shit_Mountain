@@ -4,7 +4,7 @@ Use the request defaults in `SKILL.md`. This reference is the single source for 
 
 ## Common Structure
 
-Include these sections in order: Executive Summary, Score Dashboard, Project Map, Coverage Matrix, Finding Statistics, Top Risks, Detailed Findings, selected-dimension analysis, principles analysis when relevant, Recommended Fix Order, and Quick Wins.
+Include these sections (the HTML layout determines visual order): Executive Summary, Score Dashboard, Project Map, Coverage Matrix, Finding Statistics, Top Risks, Detailed Findings, selected-dimension analysis, principles analysis when relevant, Recommended Fix Order, and Quick Wins.
 
 Scale prose to the scope. A small PR can have short sections. Never fill an empty section with invented findings, fixes, or praise. With zero findings, show zero counts and explain the inspected scope; top risks, findings, fix order, and quick wins may be empty. A verified checklist contains only checks actually performed, with evidence; never reuse a template's example observations.
 
@@ -44,13 +44,29 @@ Use a statistics table with severity / count / confirmed / suspected columns in 
 
 ## HTML
 
-Read the selected HTML template: `templates/audit-report.html` (classic), `templates/audit-report-obsidian.html` (Obsidian Cyber), `templates/audit-report-swiss.html` (Swiss Editorial Paper), or `templates/audit-report-aurora.html` (Aurora Console). Retain its CSS and reusable card structures, and repeat or remove dynamic rows/cards for actual data. Localize visible labels and the `lang` attribute. Do not preserve example text or force unused dimensions into the report.
+Prepare one UTF-8 JSON input using the JSON contract below. Keep it in a temporary directory outside the checkout unless the user requests the data file. Write plain text, including code excerpts. The renderer escapes text and supplies all markup from `templates/audit-report.html`. Correct the JSON and rerun the script when content changes.
 
-- Use the same required section IDs as Markdown markers. Add one real element ID per selected dimension. Create navigation links only to real section IDs.
-- Wrap each finding in `data-finding="F1"`. Put each required field's value inside an element with `data-field="<machine-field>"`; labels belong outside that element. For enums, that element contains only the canonical value.
-- Each severity statistics card/row has `data-stat="High"`, `data-count="N"`, `data-confirmed="N"`, and `data-suspected="N"`. Include all five severity levels plus `data-stat="Total"`.
-- Escape repository text and code before embedding them as HTML. Keep the document self-contained. Use stable IDs and attributes regardless of report language.
-- Each dimension has its coverage note, findings table or no-findings explanation, and verified checklist. Inapplicable dimensions explain why they were Not assessed.
+- Set `metadata.reportLanguage` to a language tag such as `zh-CN` or `en`. Controls use Chinese for Chinese reports and English otherwise. Write prose in the requested language.
+- Supply the evidence-based scores, justifications, and coverage confidence. Omit `findingStatistics`, `scoreDashboard.overall` and each score row's `grade` for automatic calculation. Existing complete JSON reports also work. The renderer checks supplied totals and grades.
+- Use canonical mode IDs for `category` to link findings from their dimension. Put executed commands and outcomes in `verifiedChecks`, exclusions in `coverageMatrix`, and optional principles analysis in `principles`. Reference findings from `topRisks`, `fixOrder`, and `quickWins` by `findingId`.
+- Pass the exact selected modes, including `incremental` when applicable. Pick a new output path for a new report. After validation, the renderer atomically replaces the designated file.
+
+```sh
+python3 <skill-dir>/scripts/render_report.py <content.json> --modes <selected-modes> -o <report.html>
+```
+
+The output works offline. The reader can switch layouts, search, filter, change light/dark mode, and print every finding. The optional `--theme` sets the initial view only. `legacy` selects Classic and `random` chooses one layout at generation time.
+
+| Initial theme | Layout |
+|---|---|
+| `aurora` (default) | Indigo dashboard with a circular score |
+| `classic` | Summary and severity counts side by side |
+| `obsidian` | Dark engineering view with a severity column |
+| `swiss` | Editorial layout with ruled sections |
+| `atlas` | Sticky searchable outline for long reports |
+| `brief` | Compact single column for PR reviews |
+
+For `both`, build Markdown from the same content and validate both outputs. When JSON is a requested deliverable, provide all calculated fields required by the schema. Remove the temporary input after successful validation.
 
 ## JSON
 

@@ -1,6 +1,5 @@
 """Regression cases for observable report validation behavior."""
 import contextlib
-import html
 import io
 import json
 import sys
@@ -10,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'fuck-my-shit-mountain/scripts'))
+import render_report
 import report_lint as lint
 from schema_validation import validate_schema
 
@@ -249,9 +249,7 @@ class ReportLintTests(unittest.TestCase):
                           RELEVANT_BEHAVIOR=item['evidence']['relevantBehavior'], PROBLEM=item['problem'],
                           IMPACT=item['userVisibleImpact'], FAILURE_SCENARIO=item['failureScenario'],
                           MINIMAL_FIX=item['minimalFix'], REGRESSION_VERIFICATION=item['regressionTestSuggestion'],
-                          ESTIMATED_EFFORT=item['estimatedEffort'], SCORE_PERCENT='70', GRADE_CLASS='a',
-                          DIMENSION_NAV_LINKS='<a href="#security">安全分析</a>',
-                          ESCAPED_FILE_LOCATION_FUNCTION_AND_BEHAVIOR=html.escape(item['evidence']['file'] + ' ' + item['evidence']['relevantBehavior']))
+                          ESTIMATED_EFFORT=item['estimatedEffort'], SCORE_PERCENT='70', GRADE_CLASS='a')
             for row in [*counts, {'severity':'Total', 'count':int(has_finding), 'confirmed':int(has_finding), 'suspected':0}]:
                 for column in ('count', 'confirmed', 'suspected'):
                     values[row['severity'].upper() + '_' + column.upper()] = str(row[column])
@@ -260,11 +258,63 @@ class ReportLintTests(unittest.TestCase):
             card = fill((skill / 'templates/issue-card.md').read_text()) if has_finding else '检查范围内未发现达到报告阈值的问题。'
             values['FINDING_CARDS_OR_NO_FINDINGS_EXPLANATION'] = card
             md = fill((skill / 'templates/audit-report.md').read_text())
-            page = (skill / 'templates/audit-report.html').read_text()
-            if not has_finding:
-                page = re.sub(r'<article\b.*?</article>', '<p>检查范围内未发现问题。</p>', page, flags=re.S)
             self.assertEqual(self.check(md, '.md'), [])
-            self.assertEqual(self.check(fill(page), '.html'), [])
+            report = json_report([item] if has_finding else [])
+            for theme in render_report.THEMES:
+                with self.subTest(theme=theme, has_finding=has_finding):
+                    page = render_report.render(json.dumps(report), theme)
+                    self.assertEqual(self.check(page, '.html'), [])
+                    self.assertIn(f'data-layout="{theme}"', page)
+                    self.assertEqual(page.count('<article '), int(has_finding))
+                    self.assertEqual(page.count(' data-default="'), 6)
+
+    def test_renderer_derives_values_only_for_html_input(self):
+        report = json_report([finding()])
+        del report['findingStatistics']
+        dashboard = report['scoreDashboard']
+        del dashboard['overall'], dashboard['dimensions'][0]['grade']
+        dashboard['dimensions'].append(dict(name='Testing', score=5, justification='Partial', coverageConfidence='Low'))
+        dashboard['intelligentWeights'] = dict(weights={'Security':.75, 'Testing':.25}, reasoning='Requested weights')
+        self.assertTrue(self.check(report, '.json'))
+        page = render_report.render(json.dumps(report))
+        self.assertIn('<b>6.5</b><span class="grade">B</span>', page)
+        self.assertIn('data-stat="High" data-count="1" data-confirmed="1"', page)
+        self.assertIn('Requested weights', page)
+
+    def test_renderer_escapes_prose_and_links_arbitrary_ids(self):
+        item = finding()
+        item.update(id='问题 #1', betterLongTermFix='</dd><script>bad()</script>', failureTrigger='a & b')
+        report = json_report([item])
+        report['metadata'].update(reportLanguage='zh-CN', auditModes=['incremental','security'], scope='base...HEAD')
+        report['fixOrder'] = [dict(priority=1, findingId=item['id'], reason='Priority')]
+        page = render_report.render(json.dumps(report), modes='incremental,security')
+        self.assertIn('&lt;script&gt;bad()&lt;/script&gt;', page)
+        self.assertIn('a &amp; b', page)
+        self.assertIn('切换主题', page)
+        self.assertIn('base...HEAD', page)
+        self.assertEqual(self.check(page, '.html'), [])
+
+    def test_renderer_cli_preserves_existing_page_on_invalid_input(self):
+        source = Path(self.temp.name) / 'source.json'
+        target = source.with_suffix('.html')
+        args = [str(source), '-o', str(target), '--theme', 'legacy', '--modes', 'security']
+        report = json_report()
+        dashboard = report['scoreDashboard']
+        dashboard['dimensions'][0].update(score=None, grade=None, coverageConfidence='Not assessed')
+        del dashboard['overall']
+        source.write_text(json.dumps(report))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(render_report.main(args), 0)
+        original = target.read_text()
+        self.assertIn('data-layout="classic"', original)
+        self.assertIn('<b>Not assessed</b>', original)
+        self.assertIn('No findings within', original)
+        report['findingStatistics']['total']['count'] = 1
+        for text in (json.dumps(report), '{"key":0,"key":1}', '{"score":NaN}', '{}'):
+            source.write_text(text)
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(render_report.main(args), 1)
+            self.assertEqual(target.read_text(), original)
 
     def test_schema_mode_enum_matches_available_prompts(self):
         schema = json.loads((ROOT / 'fuck-my-shit-mountain/templates/audit-report.json').read_text())

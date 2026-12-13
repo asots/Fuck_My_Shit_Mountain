@@ -93,10 +93,14 @@ def check_findings(findings: list[dict], issues: list[str]) -> None:
                 issues.append(f"Finding #{index} invalid {field}")
 
 
-def check_stats(findings: list[dict], stats: dict[str, tuple[int, int, int]], issues: list[str]) -> None:
+def finding_counts(findings: list[dict]):
     for severity in (*SEVERITIES, "Total"):
         rows = findings if severity == "Total" else [item for item in findings if item.get("severity") == severity]
-        expected = (len(rows), sum(item.get("status") == "Confirmed" for item in rows), sum(item.get("status") == "Suspected" for item in rows))
+        yield severity, (len(rows), sum(item.get("status") == "Confirmed" for item in rows), sum(item.get("status") == "Suspected" for item in rows))
+
+
+def check_stats(findings: list[dict], stats: dict[str, tuple[int, int, int]], issues: list[str]) -> None:
+    for severity, expected in finding_counts(findings):
         if stats.get(severity) != expected:
             issues.append(f"Finding statistics missing or inconsistent: {severity}")
 
@@ -245,8 +249,18 @@ def lint_json(text: str, modes: str | None, issues: list[str]) -> None:
     except (json.JSONDecodeError, ValueError):
         issues.append("Invalid JSON, duplicate property, or non-finite number")
         return
+    validate_report(report, modes, issues)
+
+
+def validate_report(report, modes: str | None, issues: list[str], *, derive=False) -> None:
+    """Renderer inputs may omit calculated fields. Submitted reports must be complete."""
     lint_secrets(json.dumps(report, ensure_ascii=False), issues)
     schema = json.loads((SKILL_DIR / "templates/audit-report.json").read_text(encoding="utf-8"))
+    if derive:
+        schema["required"].remove("findingStatistics")
+        dashboard = schema["properties"]["scoreDashboard"]
+        dashboard["required"].remove("overall")
+        dashboard["properties"]["dimensions"]["items"]["required"].remove("grade")
     schema["properties"]["metadata"]["properties"]["auditModes"]["items"]["enum"] = ["full", "incremental", *FULL_SECTION_IDS]
     schema_issues = validate_schema(report, schema)
     issues.extend(schema_issues)
@@ -272,6 +286,12 @@ def lint_json(text: str, modes: str | None, issues: list[str]) -> None:
             issues.append(f"Missing coverage or analysis for selected dimension: {mode}")
     findings = report["detailedFindings"]
     check_findings(findings, issues)
+    if derive and "findingStatistics" not in report:
+        counts = {level: dict(count=n, confirmed=c, suspected=s) for level, (n, c, s) in finding_counts(findings)}
+        report["findingStatistics"] = {
+            "bySeverity": [dict(severity=level, **counts[level]) for level in SEVERITIES],
+            "total": counts["Total"],
+        }
     stats = {row["severity"]: tuple(row[key] for key in ("count", "confirmed", "suspected")) for row in report["findingStatistics"]["bySeverity"]}
     if len(stats) != len(report["findingStatistics"]["bySeverity"]):
         issues.append("Duplicate JSON statistics row")
@@ -287,6 +307,8 @@ def lint_json(text: str, modes: str | None, issues: list[str]) -> None:
     assessed = {}
     for row in dimensions:
         score = row["score"]
+        if derive:
+            row.setdefault("grade", grade(score) if score is not None else None)
         if row["coverageConfidence"] == "Not assessed":
             if score is not None or row["grade"] is not None:
                 issues.append("Not assessed dimensions must have null score and grade")
@@ -302,6 +324,8 @@ def lint_json(text: str, modes: str | None, issues: list[str]) -> None:
         expected = round(sum(assessed[name] * weights[name] for name in assessed) / sum(weights.values()), 1)
     else:
         expected = round(sum(assessed.values()) / len(assessed), 1) if assessed else None
+    if derive:
+        report["scoreDashboard"].setdefault("overall", {"score": expected, "grade": grade(expected) if expected is not None else None})
     overall = report["scoreDashboard"]["overall"]
     if overall["score"] != expected or overall["grade"] != (grade(expected) if expected is not None else None):
         issues.append("Overall score or grade is inconsistent with assessed dimensions")
