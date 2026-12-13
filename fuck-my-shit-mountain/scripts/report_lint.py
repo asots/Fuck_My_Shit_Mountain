@@ -21,6 +21,11 @@ FULL_SECTION_IDS = tuple(sorted(
     path.name.removesuffix("-audit.md") for path in (SKILL_DIR / "prompts").glob("*-audit.md")
     if path.name not in {"full-audit.md", "incremental-audit.md"}
 ))
+# Legacy headings can lack markers. Match longer names first so that
+# "Testing Authenticity" identifies just one dimension, even in a focused audit.
+DIMENSION_NAME = re.compile(
+    r"\b(?:" + "|".join(re.escape(mode) for mode in sorted(FULL_SECTION_IDS, key=len, reverse=True)) + r")\b"
+)
 SECTIONS = {
     "executive-summary": ("Executive Summary", "总体评估", "执行摘要"),
     "score-dashboard": ("Score Dashboard", "评分面板"),
@@ -127,9 +132,13 @@ def lint_markdown(text: str, modes: str | None, issues: list[str]) -> None:
     for section, labels in SECTIONS.items():
         if section not in markers and not any(any(label.lower() in heading.lower() for label in labels) for heading in headings):
             issues.append(f"Missing report section: {section}")
+    dimensions = set(markers)
+    for heading in headings:
+        match = DIMENSION_NAME.search(re.sub(r"\s+", "-", heading.lower()))
+        if match:
+            dimensions.add(match.group())
     for mode in expand_modes(modes, issues):
-        label = mode.replace("-", " ")
-        if mode not in markers and not any(label.lower() in heading.lower() for heading in headings):
+        if mode not in dimensions:
             issues.append(f"Missing selected dimension section: {mode}")
     findings = markdown_findings(text)
     check_findings(findings, issues)

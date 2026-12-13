@@ -113,6 +113,16 @@ class ReportLintTests(unittest.TestCase):
         lint.expand_modes('made-up', issues)
         self.assertTrue(issues)
 
+    def test_markdown_overlapping_dimension_names_require_distinct_sections(self):
+        modes = 'testing,testing-authenticity'
+        missing = 'Missing selected dimension section: testing'
+        for title in ('Testing Authenticity', 'testing-authenticity'):
+            text = markdown_report() + f'\n## 5. {title}\n'
+            self.assertEqual(self.check(text, '.md', modes), [missing])
+            self.assertEqual(self.check(text, '.md', 'testing'), [missing])
+            self.assertEqual(self.check(text + '## 6. Testing\n', '.md', modes), [])
+            self.assertEqual(self.check(text + '<!-- section:testing -->\n## 测试\n', '.md', modes), [])
+
     def test_missing_concurrency_is_detected_in_full_audit(self):
         text = markdown_report() + '\n'.join(f'<!-- section:{mode} -->' for mode in lint.FULL_SECTION_IDS if mode != 'concurrency')
         self.assertIn('Missing selected dimension section: concurrency', self.check(text, '.md', 'full'))
